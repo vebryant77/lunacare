@@ -1,12 +1,15 @@
-
 import 'package:flutter/material.dart';
 
 import 'calendar_page.dart';
 import 'mood_page.dart';
 import 'statistics_page.dart';
-import 'profile_page.dart';
 import 'artikel_page.dart' as artikel;
 import 'services/period_repository.dart';
+import 'profile/profile_flow_page.dart';
+import 'profile/models/user_profile.dart';
+import 'profile/profile_dashboard_page.dart';
+import 'profile/edit_profile_page.dart';
+import 'profile/account_settings_page.dart';
 
 // ======================================================
 // WARNA LUNACARE
@@ -44,7 +47,26 @@ class LunaCareApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: kBackground,
       ),
-      home: const LoginPage(),
+      home: Builder(
+        builder: (context) {
+          return ProfileFlowPage(
+            onCompleted: (profile) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => HomePage(
+                    profile: profile,
+                    onLogout: () {
+                      Navigator.of(context).popUntil(
+                        (route) => route.isFirst,
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -266,7 +288,14 @@ class _LoginPageState extends State<LoginPage> {
 // ======================================================
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final UserProfile? profile;
+  final VoidCallback? onLogout;
+
+  const HomePage({
+    super.key,
+    this.profile,
+    this.onLogout,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -275,11 +304,14 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final repository = PeriodRepository.instance;
 
+  UserProfile? _profile;
+
   List<PeriodEntry> periods = [];
 
   @override
   void initState() {
     super.initState();
+    _profile = widget.profile;
     loadMenstrualHistory();
   }
 
@@ -392,7 +424,6 @@ class _HomePageState extends State<HomePage> {
 
     if (!mounted) return;
 
-    // Baca ulang SQLite setelah kembali dari Kalender.
     await loadMenstrualHistory();
   }
 
@@ -427,10 +458,49 @@ class _HomePageState extends State<HomePage> {
   // ====================================================
 
   void openProfile() {
+    if (_profile == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data profil belum tersedia.'),
+        ),
+      );
+      return;
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const ProfilePage(),
+        builder: (_) => ProfileDashboardPage(
+          profile: _profile!,
+          onEditProfile: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => EditProfilePage(
+                  profile: _profile!,
+                  onSave: (updatedProfile) {
+                    setState(() {
+                      _profile = updatedProfile;
+                    });
+                  },
+                ),
+              ),
+            );
+          },
+          onSettings: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AccountSettingsPage(
+                  email: _profile?.email ?? '',
+                  onLogout: () {
+                    widget.onLogout?.call();
+                  },
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -443,7 +513,6 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kBackground,
-
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -516,7 +585,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
-
 // ======================================================
 // HEADER
 // ======================================================
@@ -656,7 +724,7 @@ class CycleStatusCard extends StatelessWidget {
             width: 67,
             height: 67,
             decoration: BoxDecoration(
-             color: Colors.white.withValues(alpha: 0.18),
+              color: Colors.white.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(
@@ -1026,7 +1094,6 @@ class HomeCalendarSection extends StatelessWidget {
     );
   }
 }
-
 class CalendarDay extends StatelessWidget {
   final String label;
 
