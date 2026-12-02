@@ -10,6 +10,7 @@ import 'profile/models/user_profile.dart';
 import 'profile/profile_dashboard_page.dart';
 import 'profile/edit_profile_page.dart';
 import 'profile/account_settings_page.dart';
+import 'partner/partner_page.dart';
 
 // ======================================================
 // WARNA LUNACARE
@@ -348,6 +349,13 @@ class _HomePageState extends State<HomePage> {
     await loadMenstrualHistory();
   }
 
+  void openPartner() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PartnerPage()),
+    );
+  }
+
   void openMood() {
     Navigator.push(
       context,
@@ -435,6 +443,7 @@ class _HomePageState extends State<HomePage> {
                     MainMenuSection(
                       onCalendarTap: openCalendar,
                       onMoodTap: openMood,
+                      onPartnerTap: openPartner,
                     ),
                     const SizedBox(height: 28),
                     HomeCalendarSection(
@@ -645,11 +654,13 @@ class CycleStatusCard extends StatelessWidget {
 class MainMenuSection extends StatelessWidget {
   final VoidCallback onCalendarTap;
   final VoidCallback onMoodTap;
+  final VoidCallback onPartnerTap;
 
   const MainMenuSection({
     super.key,
     required this.onCalendarTap,
     required this.onMoodTap,
+    required this.onPartnerTap,
   });
 
   @override
@@ -681,6 +692,14 @@ class MainMenuSection extends StatelessWidget {
                 icon: Icons.mood_outlined,
                 label: 'Catat Mood',
                 onTap: onMoodTap,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: HomeMenuCard(
+                icon: Icons.favorite_border,
+                label: 'Partner',
+                onTap: onPartnerTap,
               ),
             ),
           ],
