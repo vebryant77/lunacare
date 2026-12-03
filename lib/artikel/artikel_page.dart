@@ -77,21 +77,24 @@ class _ArtikelPageState extends State<ArtikelPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final hasil = hasilArtikel;
 
     return Scaffold(
-      backgroundColor: kBackground,
+      backgroundColor: theme.scaffoldBackgroundColor,
 
       appBar: AppBar(
-        backgroundColor: kBackground,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Artikel',
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: kTextDark,
+            color: scheme.onSurface,
           ),
         ),
       ),
@@ -101,10 +104,10 @@ class _ArtikelPageState extends State<ArtikelPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Artikel Kesehatan',
               style: TextStyle(
-                color: kTextDark,
+                color: scheme.onSurface,
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
@@ -112,10 +115,10 @@ class _ArtikelPageState extends State<ArtikelPage> {
 
             const SizedBox(height: 6),
 
-            const Text(
+            Text(
               'Informasi seputar menstruasi, kesehatan, '
               'dan kondisi tubuh.',
-              style: TextStyle(color: kTextSoft, fontSize: 12, height: 1.5),
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12, height: 1.5),
             ),
 
             const SizedBox(height: 22),
@@ -130,7 +133,8 @@ class _ArtikelPageState extends State<ArtikelPage> {
               },
               decoration: InputDecoration(
                 hintText: 'Cari artikel...',
-                prefixIcon: const Icon(Icons.search, color: kTextSoft),
+                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+                prefixIcon: Icon(Icons.search, color: scheme.onSurfaceVariant),
                 suffixIcon: searchController.text.isEmpty
                     ? null
                     : IconButton(
@@ -141,28 +145,28 @@ class _ArtikelPageState extends State<ArtikelPage> {
                         },
                       ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: scheme.surface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: kBorder),
+                  borderSide: BorderSide(color: scheme.outlineVariant),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: kBorder),
+                  borderSide: BorderSide(color: scheme.outlineVariant),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: kPink),
+                  borderSide: BorderSide(color: scheme.primary),
                 ),
               ),
             ),
 
             const SizedBox(height: 24),
 
-            const Text(
+            Text(
               'Kategori',
               style: TextStyle(
-                color: kTextDark,
+                color: scheme.onSurface,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -185,11 +189,11 @@ class _ArtikelPageState extends State<ArtikelPage> {
                       label: Text(item),
                       selected: aktif,
                       showCheckmark: false,
-                      backgroundColor: Colors.white,
-                      selectedColor: kPinkLight,
-                      side: BorderSide(color: aktif ? kPink : kBorder),
+                      backgroundColor: scheme.surface,
+                      selectedColor: scheme.secondaryContainer,
+                      side: BorderSide(color: aktif ? scheme.primary : scheme.outlineVariant),
                       labelStyle: TextStyle(
-                        color: aktif ? kPinkDark : kTextDark,
+                        color: aktif ? scheme.onSecondaryContainer : scheme.onSurface,
                         fontSize: 12,
                       ),
                       onSelected: (_) {
@@ -207,10 +211,10 @@ class _ArtikelPageState extends State<ArtikelPage> {
 
             Row(
               children: [
-                const Text(
+                Text(
                   'Daftar Artikel',
                   style: TextStyle(
-                    color: kTextDark,
+                    color: scheme.onSurface,
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
                   ),
@@ -218,7 +222,7 @@ class _ArtikelPageState extends State<ArtikelPage> {
                 const Spacer(),
                 Text(
                   '${hasil.length} artikel',
-                  style: const TextStyle(color: kTextSoft, fontSize: 11),
+                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11),
                 ),
               ],
             ),
@@ -233,25 +237,25 @@ class _ArtikelPageState extends State<ArtikelPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(30),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: scheme.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: kBorder),
+                  border: Border.all(color: scheme.outlineVariant),
                 ),
-                child: const Column(
+                child: Column(
                   children: [
-                    Icon(Icons.search_off, color: kTextSoft, size: 32),
+                    Icon(Icons.search_off, color: scheme.onSurfaceVariant, size: 32),
                     SizedBox(height: 10),
                     Text(
                       'Artikel tidak ditemukan',
                       style: TextStyle(
-                        color: kTextDark,
+                        color: scheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     SizedBox(height: 5),
                     Text(
                       'Coba kata kunci atau kategori lain.',
-                      style: TextStyle(color: kTextSoft, fontSize: 12),
+                      style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
                     ),
                   ],
                 ),
@@ -285,8 +289,10 @@ class KartuArtikel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Material(
-      color: Colors.white,
+      color: scheme.surface,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
@@ -295,7 +301,7 @@ class KartuArtikel extends StatelessWidget {
           width: double.infinity,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: kBorder),
+            border: Border.all(color: scheme.outlineVariant),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,10 +321,10 @@ class KartuArtikel extends StatelessWidget {
                     return Container(
                       width: double.infinity,
                       height: 155,
-                      color: kPinkLight,
-                      child: const Icon(
+                      color: scheme.secondaryContainer,
+                      child: Icon(
                         Icons.image_not_supported_outlined,
-                        color: kPinkDark,
+                        color: scheme.primary,
                         size: 40,
                       ),
                     );
@@ -333,15 +339,15 @@ class KartuArtikel extends StatelessWidget {
                   children: [
                     Text(
                       artikel.kategori,
-                      style: const TextStyle(color: kPinkDark, fontSize: 11),
+                      style: TextStyle(color: scheme.primary, fontSize: 11),
                     ),
 
                     const SizedBox(height: 6),
 
                     Text(
                       artikel.judul,
-                      style: const TextStyle(
-                        color: kTextDark,
+                      style: TextStyle(
+                        color: scheme.onSurface,
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
@@ -351,8 +357,8 @@ class KartuArtikel extends StatelessWidget {
 
                     Text(
                       artikel.ringkasan,
-                      style: const TextStyle(
-                        color: kTextSoft,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
                         fontSize: 12,
                         height: 1.5,
                       ),
@@ -362,28 +368,28 @@ class KartuArtikel extends StatelessWidget {
 
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.access_time_outlined,
                           size: 15,
-                          color: kTextSoft,
+                          color: scheme.onSurfaceVariant,
                         ),
 
                         const SizedBox(width: 5),
 
                         Text(
                           '${artikel.menitBaca} menit baca',
-                          style: const TextStyle(
-                            color: kTextSoft,
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
                             fontSize: 11,
                           ),
                         ),
 
                         const Spacer(),
 
-                        const Text(
+                        Text(
                           'Baca Artikel',
                           style: TextStyle(
-                            color: kPinkDark,
+                            color: scheme.primary,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
@@ -391,9 +397,9 @@ class KartuArtikel extends StatelessWidget {
 
                         const SizedBox(width: 4),
 
-                        const Icon(
+                        Icon(
                           Icons.chevron_right,
-                          color: kPinkDark,
+                          color: scheme.primary,
                           size: 18,
                         ),
                       ],

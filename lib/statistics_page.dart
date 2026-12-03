@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,21 +5,13 @@ import 'package:flutter/material.dart';
 import 'mood_page.dart' as mood;
 import 'services/period_repository.dart';
 import 'services/health_report_service.dart';
+import 'theme/app_colors.dart';
 
 // ======================================================
 // LUNACARE - STATISTICS & CYCLE TRENDS
 // ======================================================
 
-// WARNA
-const Color kPink = Color(0xFFD97E9E);
-const Color kPinkDark = Color(0xFFC85F87);
-const Color kPinkLight = Color(0xFFFFEAF1);
-const Color kBackground = Color(0xFFFFF9FB);
-const Color kTextDark = Color(0xFF493A42);
-const Color kTextSoft = Color(0xFF8B7B83);
-const Color kBorder = Color(0xFFEDE3E7);
-const Color kOrange = Color(0xFFFFB22E);
-const Color kLine = Color(0xFF596579);
+// Warna UI mengikuti ColorScheme dari global theme.
 
 const int minCycle = 21;
 const int maxCycle = 35;
@@ -181,6 +172,10 @@ class StatisticsPage extends StatefulWidget {
 }
 
 class _StatisticsPageState extends State<StatisticsPage> {
+  ColorScheme get _scheme => Theme.of(context).colorScheme;
+  Color get _background => Theme.of(context).scaffoldBackgroundColor;
+  _CycleChartPalette get _chart => _CycleChartPalette(_scheme);
+
   final PeriodRepository repository =
       PeriodRepository.instance;
 
@@ -366,9 +361,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _scheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: _scheme.outlineVariant),
       ),
       child: child,
     );
@@ -381,8 +376,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
   Widget sectionTitle(String title) {
     return Text(
       title,
-      style: const TextStyle(
-        color: kTextDark,
+      style: TextStyle(
+        color: _scheme.onSurface,
         fontSize: 17,
         fontWeight: FontWeight.bold,
       ),
@@ -404,31 +399,31 @@ class _StatisticsPageState extends State<StatisticsPage> {
       ),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _scheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: _scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             icon,
-            color: kPinkDark,
+            color: _scheme.primary,
             size: 24,
           ),
           const SizedBox(height: 12),
           Text(
             title,
-            style: const TextStyle(
-              color: kTextSoft,
+            style: TextStyle(
+              color: _scheme.onSurfaceVariant,
               fontSize: 11,
             ),
           ),
           const SizedBox(height: 5),
           Text(
             value,
-            style: const TextStyle(
-              color: kTextDark,
+            style: TextStyle(
+              color: _scheme.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -457,8 +452,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(
-            color: kTextSoft,
+          style: TextStyle(
+            color: _scheme.onSurfaceVariant,
             fontSize: 10,
           ),
         ),
@@ -486,8 +481,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
             width: 85,
             child: Text(
               name,
-              style: const TextStyle(
-                color: kTextDark,
+              style: TextStyle(
+                color: _scheme.onSurface,
                 fontSize: 11,
               ),
             ),
@@ -500,11 +495,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Container(color: kPinkLight),
+                    Container(color: _scheme.secondaryContainer),
                     FractionallySizedBox(
                       alignment: Alignment.centerLeft,
                       widthFactor: fraction,
-                      child: Container(color: kPinkDark),
+                      child: Container(color: _scheme.primary),
                     ),
                   ],
                 ),
@@ -517,8 +512,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
             child: Text(
               '$count',
               textAlign: TextAlign.right,
-              style: const TextStyle(
-                color: kTextDark,
+              style: TextStyle(
+                color: _scheme.onSurface,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -605,7 +600,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
               height: 44,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: kPinkLight,
+                color: _scheme.secondaryContainer,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -620,8 +615,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 children: [
                   Text(
                     record.mood,
-                    style: const TextStyle(
-                      color: kTextDark,
+                    style: TextStyle(
+                      color: _scheme.onSurface,
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                     ),
@@ -629,8 +624,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   const SizedBox(height: 5),
                   Text(
                     mood.formatMoodDate(record.date),
-                    style: const TextStyle(
-                      color: kTextSoft,
+                    style: TextStyle(
+                      color: _scheme.onSurfaceVariant,
                       fontSize: 11,
                     ),
                   ),
@@ -638,8 +633,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     const SizedBox(height: 7),
                     Text(
                       record.note,
-                      style: const TextStyle(
-                        color: kTextDark,
+                      style: TextStyle(
+                        color: _scheme.onSurface,
                         fontSize: 12,
                       ),
                     ),
@@ -652,9 +647,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
               onPressed: () {
                 deleteMood(record);
               },
-              icon: const Icon(
+              icon: Icon(
                 Icons.delete_outline,
-                color: kTextSoft,
+                color: _scheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -672,10 +667,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: kPinkLight,
+        color: _scheme.secondaryContainer,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(
-          color: kPink.withValues(alpha: 0.4),
+          color: _scheme.primary.withValues(alpha: 0.4),
         ),
       ),
       child: Column(
@@ -687,17 +682,17 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _scheme.surface,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.picture_as_pdf_outlined,
-                  color: kPinkDark,
+                  color: _scheme.primary,
                   size: 26,
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
@@ -705,16 +700,16 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     Text(
                       'Health Report',
                       style: TextStyle(
-                        color: kTextDark,
+                        color: _scheme.onSurface,
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Laporan menstruasi dan mood',
                       style: TextStyle(
-                        color: kTextSoft,
+                        color: _scheme.onSurfaceVariant,
                         fontSize: 11,
                       ),
                     ),
@@ -724,22 +719,22 @@ class _StatisticsPageState extends State<StatisticsPage> {
             ],
           ),
           const SizedBox(height: 15),
-          const Text(
+          Text(
             'Isi laporan:',
             style: TextStyle(
-              color: kTextDark,
+              color: _scheme.onSurface,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             '• Ringkasan siklus menstruasi\n'
             '• Grafik Cycle Trends\n'
             '• Riwayat menstruasi\n'
             '• Distribusi dan riwayat mood',
             style: TextStyle(
-              color: kTextDark,
+              color: _scheme.onSurface,
               fontSize: 12,
               height: 1.7,
             ),
@@ -753,11 +748,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   ? null
                   : downloadHealthReport,
               icon: generatingPdf
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 17,
                       height: 17,
                       child: CircularProgressIndicator(
-                        color: Colors.white,
+                        color: _scheme.onPrimary,
                         strokeWidth: 2,
                       ),
                     )
@@ -770,8 +765,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     : 'Unduh Health Report (PDF)',
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: kPinkDark,
-                foregroundColor: Colors.white,
+                backgroundColor: _scheme.primary,
+                foregroundColor: _scheme.onPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(11),
                 ),
@@ -779,12 +774,12 @@ class _StatisticsPageState extends State<StatisticsPage> {
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Data siklus masih simulasi. '
             'Mood diambil dari catatan pengguna.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: kTextSoft,
+              color: _scheme.onSurfaceVariant,
               fontSize: 10,
             ),
           ),
@@ -800,23 +795,23 @@ class _StatisticsPageState extends State<StatisticsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBackground,
+      backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: kBackground,
+        backgroundColor: _background,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title: Text(
           'Statistik & Riwayat',
           style: TextStyle(
-            color: kTextDark,
+            color: _scheme.onSurface,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
         ),
       ),
       body: loading
-          ? const Center(
+          ? Center(
               child: CircularProgressIndicator(
-                color: kPink,
+                color: _scheme.primary,
               ),
             )
           : AnimatedBuilder(
@@ -868,7 +863,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 }
 
                 return RefreshIndicator(
-                  color: kPink,
+                  color: _scheme.primary,
                   onRefresh: loadData,
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(
@@ -882,10 +877,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       // HEADER
                       // ==============================
 
-                      const Text(
+                      Text(
                         'Pantau Perkembanganmu',
                         style: TextStyle(
-                          color: kTextDark,
+                          color: _scheme.onSurface,
                           fontSize: 21,
                           fontWeight: FontWeight.bold,
                         ),
@@ -893,11 +888,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                       const SizedBox(height: 6),
 
-                      const Text(
+                      Text(
                         'Pantau siklus menstruasi '
                         'dan suasana hatimu.',
                         style: TextStyle(
-                          color: kTextSoft,
+                          color: _scheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -911,14 +906,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       card(
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.science_outlined,
-                              color: kPinkDark,
+                              color: _scheme.primary,
                             ),
 
                             const SizedBox(width: 10),
 
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment:
                                     CrossAxisAlignment.start,
@@ -926,16 +921,16 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                   Text(
                                     'Data Contoh Siklus',
                                     style: TextStyle(
-                                      color: kTextDark,
+                                      color: _scheme.onSurface,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  SizedBox(height: 4),
+                                  const SizedBox(height: 4),
                                   Text(
                                     'Hanya untuk grafik menstruasi',
                                     style: TextStyle(
-                                      color: kTextSoft,
+                                      color: _scheme.onSurfaceVariant,
                                       fontSize: 11,
                                     ),
                                   ),
@@ -945,7 +940,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                             Switch(
                               value: showDemoData,
-                              activeThumbColor: kPinkDark,
+                              activeThumbColor: _scheme.primary,
                               onChanged: (value) {
                                 setState(() {
                                   showDemoData = value;
@@ -958,12 +953,12 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                       const SizedBox(height: 10),
 
-                      const Text(
+                      Text(
                         'Catatan mood selalu menggunakan '
                         'data yang kamu simpan melalui '
                         'fitur Catat Mood.',
                         style: TextStyle(
-                          color: kTextSoft,
+                          color: _scheme.onSurfaceVariant,
                           fontSize: 11,
                           height: 1.4,
                         ),
@@ -1020,9 +1015,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
                               'Cycle Trends',
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.insights_outlined,
-                            color: kPinkDark,
+                            color: _scheme.primary,
                           ),
                         ],
                       ),
@@ -1034,10 +1029,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
                           crossAxisAlignment:
                               CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Tren Siklus Menstruasi',
                               style: TextStyle(
-                                color: kTextDark,
+                                color: _scheme.onSurface,
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -1047,8 +1042,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                             Text(
                               '${cycles.length} siklus tercatat',
-                              style: const TextStyle(
-                                color: kTextSoft,
+                              style: TextStyle(
+                                color: _scheme.onSurfaceVariant,
                                 fontSize: 11,
                               ),
                             ),
@@ -1056,13 +1051,13 @@ class _StatisticsPageState extends State<StatisticsPage> {
                             const SizedBox(height: 20),
 
                             if (cycles.isEmpty)
-                              const SizedBox(
+                              SizedBox(
                                 height: 210,
                                 child: Center(
                                   child: Text(
                                     'Belum cukup data siklus.',
                                     style: TextStyle(
-                                      color: kTextSoft,
+                                      color: _scheme.onSurfaceVariant,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -1075,6 +1070,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                 child: CustomPaint(
                                   painter: CycleTrendPainter(
                                     cycles: recentCycles,
+                                    colorScheme: _scheme,
                                   ),
                                 ),
                               ),
@@ -1086,11 +1082,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                 runSpacing: 8,
                                 children: [
                                   legend(
-                                    kLine,
+                                    _chart.normal,
                                     'Dalam rentang',
                                   ),
                                   legend(
-                                    kOrange,
+                                    _chart.warning,
                                     'Di luar acuan',
                                   ),
                                 ],
@@ -1099,17 +1095,17 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                             const SizedBox(height: 17),
 
-                            const Divider(color: kBorder),
+                            Divider(color: _scheme.outlineVariant),
 
                             const SizedBox(height: 12),
 
-                            const Text(
+                            Text(
                               'Grafik menunjukkan panjang '
                               'siklus berdasarkan jarak '
                               'antara dua tanggal mulai '
                               'menstruasi.',
                               style: TextStyle(
-                                color: kTextDark,
+                                color: _scheme.onSurface,
                                 fontSize: 12,
                                 height: 1.5,
                               ),
@@ -1117,13 +1113,13 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                             const SizedBox(height: 8),
 
-                            const Text(
-                              'Area abu-abu menunjukkan '
+                            Text(
+                              'Area berarsir menunjukkan '
                               'rentang acuan umum 21–35 hari '
                               'untuk orang dewasa. '
                               'Penanda oranye bukan diagnosis.',
                               style: TextStyle(
-                                color: kTextSoft,
+                                color: _scheme.onSurfaceVariant,
                                 fontSize: 11,
                                 height: 1.5,
                               ),
@@ -1144,10 +1140,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                       if (cycles.isEmpty)
                         card(
-                          const Text(
+                          Text(
                             'Belum ada riwayat siklus.',
                             style: TextStyle(
-                              color: kTextSoft,
+                              color: _scheme.onSurfaceVariant,
                               fontSize: 12,
                             ),
                           ),
@@ -1168,20 +1164,16 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
                                         color: cycle.outsideReference
-                                            ? const Color(
-                                                0xFFFFF3D9,
-                                              )
-                                            : kPinkLight,
+                                            ? _chart.warning.withValues(alpha: 0.15)
+                                            : _scheme.secondaryContainer,
                                         borderRadius:
                                             BorderRadius.circular(11),
                                       ),
                                       child: Icon(
                                         Icons.calendar_month_outlined,
                                         color: cycle.outsideReference
-                                            ? const Color(
-                                                0xFFE19C19,
-                                              )
-                                            : kPinkDark,
+                                            ? _chart.warning
+                                            : _scheme.primary,
                                       ),
                                     ),
 
@@ -1194,8 +1186,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                         children: [
                                           Text(
                                             '${cycle.length} hari',
-                                            style: const TextStyle(
-                                              color: kTextDark,
+                                            style: TextStyle(
+                                              color: _scheme.onSurface,
                                               fontSize: 14,
                                               fontWeight:
                                                   FontWeight.bold,
@@ -1204,8 +1196,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                           const SizedBox(height: 5),
                                           Text(
                                             statsDate(cycle.startDate),
-                                            style: const TextStyle(
-                                              color: kTextSoft,
+                                            style: TextStyle(
+                                              color: _scheme.onSurfaceVariant,
                                               fontSize: 11,
                                             ),
                                           ),
@@ -1214,9 +1206,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                     ),
 
                                     if (cycle.outsideReference)
-                                      const Icon(
+                                      Icon(
                                         Icons.info_outline,
-                                        color: kOrange,
+                                        color: _chart.warning,
                                         size: 20,
                                       ),
                                   ],
@@ -1232,7 +1224,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       // STATISTIK MOOD REAL-TIME
                       // ==============================
 
-                      const Divider(color: kBorder),
+                      Divider(color: _scheme.outlineVariant),
 
                       const SizedBox(height: 20),
 
@@ -1243,9 +1235,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
                               'Statistik Mood',
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.mood_outlined,
-                            color: kPinkDark,
+                            color: _scheme.primary,
                           ),
                         ],
                       ),
@@ -1290,7 +1282,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                               CrossAxisAlignment.start,
                           children: [
                             if (records.isEmpty)
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.only(
                                   bottom: 15,
                                 ),
@@ -1298,7 +1290,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                   'Belum ada catatan mood. '
                                   'Silakan catat mood terlebih dahulu.',
                                   style: TextStyle(
-                                    color: kTextSoft,
+                                    color: _scheme.onSurfaceVariant,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -1330,8 +1322,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                           ),
                           Text(
                             '${records.length} catatan',
-                            style: const TextStyle(
-                              color: kTextSoft,
+                            style: TextStyle(
+                              color: _scheme.onSurfaceVariant,
                               fontSize: 11,
                             ),
                           ),
@@ -1342,7 +1334,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                       if (records.isEmpty)
                         card(
-                          const Center(
+                          Center(
                             child: Padding(
                               padding: EdgeInsets.symmetric(
                                 vertical: 18,
@@ -1351,23 +1343,23 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                 children: [
                                   Icon(
                                     Icons.mood_outlined,
-                                    color: kPink,
+                                    color: _scheme.primary,
                                     size: 36,
                                   ),
-                                  SizedBox(height: 10),
+                                  const SizedBox(height: 10),
                                   Text(
                                     'Belum Ada Riwayat Mood',
                                     style: TextStyle(
-                                      color: kTextDark,
+                                      color: _scheme.onSurface,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  SizedBox(height: 6),
+                                  const SizedBox(height: 6),
                                   Text(
                                     'Mood yang disimpan akan '
                                     'muncul di sini.',
                                     style: TextStyle(
-                                      color: kTextSoft,
+                                      color: _scheme.onSurfaceVariant,
                                       fontSize: 11,
                                     ),
                                   ),
@@ -1385,7 +1377,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       // HEALTH REPORT
                       // ==============================
 
-                      const Divider(color: kBorder),
+                      Divider(color: _scheme.outlineVariant),
 
                       const SizedBox(height: 20),
 
@@ -1397,7 +1389,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                       const SizedBox(height: 20),
 
-                      const Text(
+                      Text(
                         'Catatan mood masih disimpan '
                         'sementara di memori aplikasi. '
                         'Data akan hilang jika aplikasi '
@@ -1405,7 +1397,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                         'Penyimpanan permanen akan '
                         'diintegrasikan kemudian.',
                         style: TextStyle(
-                          color: kTextSoft,
+                          color: _scheme.onSurfaceVariant,
                           fontSize: 11,
                           height: 1.5,
                         ),
@@ -1423,12 +1415,36 @@ class _StatisticsPageState extends State<StatisticsPage> {
 // CUSTOM PAINTER - CYCLE TRENDS
 // ======================================================
 
+// Warna grafik dan legenda memakai palet yang sama.
+class _CycleChartPalette {
+  final ColorScheme scheme;
+
+  const _CycleChartPalette(this.scheme);
+
+  bool get isDark => scheme.brightness == Brightness.dark;
+  Color get normal => isDark
+      ? const Color(0xFFB5C3D6)
+      : const Color(0xFF596579);
+  Color get warning => isDark ? AppColors.darkWarning : AppColors.warning;
+  Color get referenceBand => isDark
+      ? const Color(0xFF453942)
+      : const Color(0xFFEEE9ED);
+  Color get grid => scheme.outlineVariant;
+  Color get surface => scheme.surface;
+  Color get text => scheme.onSurface;
+  Color get textSoft => scheme.onSurfaceVariant;
+}
+
 class CycleTrendPainter extends CustomPainter {
   final List<CyclePoint> cycles;
+  final ColorScheme colorScheme;
 
   CycleTrendPainter({
     required this.cycles,
+    required this.colorScheme,
   });
+
+  _CycleChartPalette get _chart => _CycleChartPalette(colorScheme);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1483,7 +1499,7 @@ class CycleTrendPainter extends CustomPainter {
         getY(minCycle.toDouble()),
       ),
       Paint()
-        ..color = const Color(0xFFF0F1F3),
+        ..color = _chart.referenceBand,
     );
 
     // GRID HORIZONTAL
@@ -1496,7 +1512,7 @@ class CycleTrendPainter extends CustomPainter {
         Offset(left, y),
         Offset(size.width - right, y),
         Paint()
-          ..color = const Color(0xFFE5E5E8)
+          ..color = _chart.grid
           ..strokeWidth = 1,
       );
 
@@ -1504,7 +1520,7 @@ class CycleTrendPainter extends CustomPainter {
         canvas,
         '$day',
         Offset(4, y - 7),
-        color: kTextSoft,
+        color: _chart.textSoft,
         fontSize: 10,
       );
     }
@@ -1527,7 +1543,7 @@ class CycleTrendPainter extends CustomPainter {
         Offset(point.dx, top),
         Offset(point.dx, size.height - bottom),
         Paint()
-          ..color = const Color(0xFFEEEEF0)
+          ..color = _chart.grid
           ..strokeWidth = 1,
       );
     }
@@ -1560,7 +1576,7 @@ class CycleTrendPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = const Color(0xFFAEB3BE)
+          ..color = _chart.normal.withValues(alpha: 0.8)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3.5
           ..strokeCap = StrokeCap.round
@@ -1580,28 +1596,28 @@ class CycleTrendPainter extends CustomPainter {
           point,
           20,
           Paint()
-            ..color = kOrange.withValues(alpha: 0.18),
+            ..color = _chart.warning.withValues(alpha: 0.18),
         );
 
         canvas.drawCircle(
           point,
           12,
           Paint()
-            ..color = kOrange.withValues(alpha: 0.27),
+            ..color = _chart.warning.withValues(alpha: 0.27),
         );
       }
 
       canvas.drawCircle(
         point,
         8,
-        Paint()..color = Colors.white,
+        Paint()..color = _chart.surface,
       );
 
       canvas.drawCircle(
         point,
         5.4,
         Paint()
-          ..color = outside ? kOrange : kLine,
+          ..color = outside ? _chart.warning : _chart.normal,
       );
 
       final labelY = point.dy < top + 18
@@ -1613,8 +1629,8 @@ class CycleTrendPainter extends CustomPainter {
         '${cycle.length}',
         Offset(point.dx, labelY),
         color: outside
-            ? const Color(0xFFE19C19)
-            : kTextDark,
+            ? _chart.warning
+            : _chart.text,
         fontSize: 11,
         bold: true,
       );
@@ -1626,7 +1642,7 @@ class CycleTrendPainter extends CustomPainter {
           point.dx,
           size.height - bottom + 17,
         ),
-        color: kTextSoft,
+        color: _chart.textSoft,
         fontSize: 10,
       );
     }
@@ -1640,7 +1656,7 @@ class CycleTrendPainter extends CustomPainter {
     Canvas canvas,
     String value,
     Offset offset, {
-    Color color = kTextDark,
+    required Color color,
     double fontSize = 11,
   }) {
     final painter = TextPainter(
@@ -1666,7 +1682,7 @@ class CycleTrendPainter extends CustomPainter {
     Canvas canvas,
     String value,
     Offset offset, {
-    Color color = kTextDark,
+    required Color color,
     double fontSize = 11,
     bool bold = false,
   }) {

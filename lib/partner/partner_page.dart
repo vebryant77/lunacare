@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,9 +31,17 @@ class _PartnerPageState extends State<PartnerPage> {
   static const String samplePartnerCode = 'LC5821';
   static const String samplePartnerName = 'Contoh Pasangan';
 
-  static const Color pink = Color(0xFFD97E9E);
-  static const Color pinkDark = Color(0xFFC85F87);
-  static const Color pinkLight = Color(0xFFFFEAF1);
+  // Warna mengikuti tema aktif LunaCare.
+  ColorScheme get _scheme => Theme.of(context).colorScheme;
+  Color get pink => _scheme.primary;
+  Color get pinkDark => _scheme.primary;
+  Color get pinkLight => _scheme.secondaryContainer;
+  Color get _surface => _scheme.surface;
+  Color get _background => Theme.of(context).scaffoldBackgroundColor;
+  Color get _onPrimary => _scheme.onPrimary;
+  Color get _muted => _scheme.onSurfaceVariant;
+  Color get _error => _scheme.error;
+  Color get _onError => _scheme.onError;
 
   TimeOfDay periodTime =
       const TimeOfDay(hour: 8, minute: 0);
@@ -190,7 +197,7 @@ class _PartnerPageState extends State<PartnerPage> {
   ButtonStyle _partnerButtonStyle() {
     return ElevatedButton.styleFrom(
       backgroundColor: pink,
-      foregroundColor: Colors.white,
+      foregroundColor: _onPrimary,
       elevation: 0,
       padding: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(
@@ -202,7 +209,7 @@ class _PartnerPageState extends State<PartnerPage> {
   ButtonStyle _partnerOutlineStyle() {
     return OutlinedButton.styleFrom(
       foregroundColor: pinkDark,
-      side: const BorderSide(color: pink),
+      side: BorderSide(color: pink),
       padding: const EdgeInsets.all(18),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
@@ -213,7 +220,7 @@ class _PartnerPageState extends State<PartnerPage> {
   Widget _dialogTitle(String title) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         color: pinkDark,
         fontWeight: FontWeight.bold,
       ),
@@ -233,7 +240,7 @@ class _PartnerPageState extends State<PartnerPage> {
   Widget _sectionTitle(String title) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 17,
         fontWeight: FontWeight.bold,
         color: pinkDark,
@@ -244,9 +251,9 @@ class _PartnerPageState extends State<PartnerPage> {
   Widget _smallNote(String message) {
     return Text(
       message,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
-        color: Colors.grey,
+        color: _muted,
       ),
     );
   }
@@ -269,7 +276,7 @@ class _PartnerPageState extends State<PartnerPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.favorite,
                       color: pink,
                       size: 50,
@@ -280,7 +287,7 @@ class _PartnerPageState extends State<PartnerPage> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
-                    const SelectableText(
+                    SelectableText(
                       ownPartnerCode,
                       style: TextStyle(
                         fontSize: 32,
@@ -319,13 +326,13 @@ class _PartnerPageState extends State<PartnerPage> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Kode undangan contoh. Kode akun unik '
                       'memerlukan integrasi backend.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey,
+                        color: _muted,
                       ),
                     ),
                   ],
@@ -356,7 +363,7 @@ class _PartnerPageState extends State<PartnerPage> {
 
     final buttonStyle = ElevatedButton.styleFrom(
       backgroundColor: pink,
-      foregroundColor: Colors.white,
+      foregroundColor: _onPrimary,
       elevation: 0,
       minimumSize: const Size(110, 45),
       shape: RoundedRectangleBorder(
@@ -370,11 +377,11 @@ class _PartnerPageState extends State<PartnerPage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFFFFF8FB),
+              backgroundColor: _surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(24),
               ),
-              title: const Column(
+              title: Column(
                 children: [
                   Icon(
                     Icons.favorite,
@@ -418,22 +425,22 @@ class _PartnerPageState extends State<PartnerPage> {
                         hintText: 'Masukkan kode pasangan Anda',
                         errorText: errorText,
                         errorMaxLines: 3,
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.favorite_border,
                           color: pink,
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: _surface,
                         enabledBorder: OutlineInputBorder(
                           borderRadius:
                               BorderRadius.circular(12),
                           borderSide:
-                              const BorderSide(color: pink),
+                              BorderSide(color: pink),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius:
                               BorderRadius.circular(12),
-                          borderSide: const BorderSide(
+                          borderSide: BorderSide(
                             color: pinkDark,
                             width: 2,
                           ),
@@ -445,11 +452,11 @@ class _PartnerPageState extends State<PartnerPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Pratinjau kode pasangan: $samplePartnerCode',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey,
+                        color: _muted,
                       ),
                     ),
                   ],
@@ -610,7 +617,7 @@ class _PartnerPageState extends State<PartnerPage> {
                 color: pinkLight,
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: const Column(
+              child: Column(
                 children: [
                   Icon(
                     Icons.hourglass_top_rounded,
@@ -636,7 +643,8 @@ class _PartnerPageState extends State<PartnerPage> {
               ),
             ),
             const SizedBox(height: 24),
-            const Card(
+            Card(
+              color: _surface,
               child: ListTile(
                 leading: CircleAvatar(
                   backgroundColor: pinkLight,
@@ -670,13 +678,13 @@ class _PartnerPageState extends State<PartnerPage> {
               child: const Text('Batalkan Permintaan'),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Hanya pratinjau. Persetujuan koneksi sebenarnya '
               'memerlukan integrasi backend.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,
-                color: Colors.grey,
+                color: _muted,
               ),
             ),
           ],
@@ -693,15 +701,15 @@ class _PartnerPageState extends State<PartnerPage> {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: pinkLight,
+        backgroundColor: _surface,
         title: _dialogTitle('Permintaan Koneksi dari Pasangan'),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               CircleAvatar(
                 radius: 40,
-                backgroundColor: Colors.white,
+                backgroundColor: _surface,
                 child: Icon(
                   Icons.person,
                   size: 45,
@@ -727,7 +735,7 @@ class _PartnerPageState extends State<PartnerPage> {
                 'tidak akan membagikan data pribadi yang sebenarnya.',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey,
+                  color: _muted,
                 ),
               ),
             ],
@@ -738,9 +746,9 @@ class _PartnerPageState extends State<PartnerPage> {
             onPressed: () {
               Navigator.pop(dialogContext, false);
             },
-            child: const Text(
+            child: Text(
               'Tolak',
-              style: TextStyle(color: Colors.redAccent),
+              style: TextStyle(color: _error),
             ),
           ),
           ElevatedButton(
@@ -771,15 +779,15 @@ class _PartnerPageState extends State<PartnerPage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: pinkLight,
-        title: const Text(
+        backgroundColor: _surface,
+        title: Text(
           'Informasi Siklus',
           style: TextStyle(
             color: pinkDark,
             fontWeight: FontWeight.bold,
           ),
         ),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -804,7 +812,7 @@ class _PartnerPageState extends State<PartnerPage> {
               LinearProgressIndicator(
                 value: 0.286,
                 color: pinkDark,
-                backgroundColor: Colors.white,
+                backgroundColor: _surface,
               ),
               SizedBox(height: 20),
               Text(
@@ -834,7 +842,7 @@ class _PartnerPageState extends State<PartnerPage> {
                 'Hanya pratinjau - data siklus contoh.',
                 style: TextStyle(
                   fontSize: 11,
-                  color: Colors.grey,
+                  color: _muted,
                 ),
               ),
             ],
@@ -844,7 +852,7 @@ class _PartnerPageState extends State<PartnerPage> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: pink,
-              foregroundColor: Colors.white,
+              foregroundColor: _onPrimary,
             ),
             onPressed: () {
               Navigator.pop(dialogContext);
@@ -864,15 +872,15 @@ class _PartnerPageState extends State<PartnerPage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: pinkLight,
-        title: const Text(
+        backgroundColor: _surface,
+        title: Text(
           'Dukungan Harian',
           style: TextStyle(
             color: pinkDark,
             fontWeight: FontWeight.bold,
           ),
         ),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -927,7 +935,7 @@ class _PartnerPageState extends State<PartnerPage> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: pink,
-              foregroundColor: Colors.white,
+              foregroundColor: _onPrimary,
             ),
             onPressed: () {
               Navigator.pop(dialogContext);
@@ -992,7 +1000,7 @@ class _PartnerPageState extends State<PartnerPage> {
     return OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
         foregroundColor: pinkDark,
-        side: const BorderSide(color: pink),
+        side: BorderSide(color: pink),
       ),
       icon: const Icon(Icons.access_time),
       label: Text(
@@ -1002,17 +1010,6 @@ class _PartnerPageState extends State<PartnerPage> {
         final selected = await showTimePicker(
           context: dialogContext,
           initialTime: time,
-          builder: (context, child) {
-            return Theme(
-              data: Theme.of(context).copyWith(
-                colorScheme: const ColorScheme.light(
-                  primary: pinkDark,
-                  secondary: pink,
-                ),
-              ),
-              child: child!,
-            );
-          },
         );
 
         if (selected == null || !mounted) return;
@@ -1046,7 +1043,7 @@ class _PartnerPageState extends State<PartnerPage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: pinkLight,
+        backgroundColor: _surface,
         title: _dialogTitle('Pengingat untuk Pasangan'),
         content: StatefulBuilder(
           builder: (context, setDialogState) {
@@ -1163,7 +1160,7 @@ class _PartnerPageState extends State<PartnerPage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: pinkLight,
+        backgroundColor: _surface,
         title: _dialogTitle('Pengaturan Notifikasi'),
         content: StatefulBuilder(
           builder: (context, setDialogState) {
@@ -1174,7 +1171,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Center(
+                    Center(
                       child: Icon(
                         Icons.notifications_active_outlined,
                         size: 55,
@@ -1240,7 +1237,7 @@ class _PartnerPageState extends State<PartnerPage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: pinkLight,
+        backgroundColor: _surface,
         title: _dialogTitle('Privasi & Kontrol'),
         content: StatefulBuilder(
           builder: (context, setDialogState) {
@@ -1251,7 +1248,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Center(
+                    Center(
                       child: Icon(
                         Icons.shield_outlined,
                         size: 55,
@@ -1346,9 +1343,9 @@ class _PartnerPageState extends State<PartnerPage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: pinkLight,
+        backgroundColor: _surface,
         title: _dialogTitle('Profil Pasangan'),
-        content: const SizedBox(
+        content: SizedBox(
           width: 350,
           child: SingleChildScrollView(
             child: Column(
@@ -1356,7 +1353,7 @@ class _PartnerPageState extends State<PartnerPage> {
               children: [
                 CircleAvatar(
                   radius: 45,
-                  backgroundColor: Colors.white,
+                  backgroundColor: _surface,
                   child: Icon(
                     Icons.person,
                     size: 55,
@@ -1408,7 +1405,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   'akan dimuat dari backend.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey,
+                    color: _muted,
                   ),
                 ),
               ],
@@ -1432,7 +1429,7 @@ class _PartnerPageState extends State<PartnerPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: pinkLight,
+        backgroundColor: _surface,
         title: _dialogTitle('Putuskan Koneksi Pasangan?'),
         content: const Text(
           'Apakah Anda yakin ingin memutuskan koneksi dengan pasangan? '
@@ -1448,8 +1445,8 @@ class _PartnerPageState extends State<PartnerPage> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
+              backgroundColor: _error,
+              foregroundColor: _onError,
             ),
             onPressed: () {
               Navigator.pop(dialogContext, true);
@@ -1562,16 +1559,17 @@ class _PartnerPageState extends State<PartnerPage> {
     String title,
     String subtitle,
     VoidCallback onTap, {
-    Color trailingColor = pinkDark,
+    Color? trailingColor,
   }) {
     return Card(
+      color: _surface,
       child: ListTile(
         leading: Icon(icon, color: pink),
         title: Text(title),
         subtitle: Text(subtitle),
         trailing: Icon(
           Icons.chevron_right,
-          color: trailingColor,
+          color: trailingColor ?? pinkDark,
         ),
         onTap: onTap,
       ),
@@ -1595,7 +1593,7 @@ class _PartnerPageState extends State<PartnerPage> {
                 color: pinkLight,
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: const Column(
+              child: Column(
                 children: [
                   Icon(
                     Icons.favorite,
@@ -1685,7 +1683,7 @@ class _PartnerPageState extends State<PartnerPage> {
             OutlinedButton(
               style: OutlinedButton.styleFrom(
                 foregroundColor: pinkDark,
-                side: const BorderSide(color: pink),
+                side: BorderSide(color: pink),
                 padding: const EdgeInsets.all(18),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -1718,7 +1716,7 @@ class _PartnerPageState extends State<PartnerPage> {
                 color: pinkLight,
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: const Column(
+              child: Column(
                 children: [
                   Icon(
                     Icons.favorite_rounded,
@@ -1768,7 +1766,7 @@ class _PartnerPageState extends State<PartnerPage> {
               label: const Text('Undang Pasangan'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: pink,
-                foregroundColor: Colors.white,
+                foregroundColor: _onPrimary,
                 padding: const EdgeInsets.all(18),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -1782,7 +1780,7 @@ class _PartnerPageState extends State<PartnerPage> {
               onPressed: _showEnterPartnerCode,
               style: OutlinedButton.styleFrom(
                 foregroundColor: pinkDark,
-                side: const BorderSide(color: pink),
+                side: BorderSide(color: pink),
                 padding: const EdgeInsets.all(18),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -1840,7 +1838,7 @@ class _PartnerPageState extends State<PartnerPage> {
 
             const SizedBox(height: 24),
 
-            const Text(
+            Text(
               'Tubuh Anda. Data Anda. Pilihan Anda.',
               textAlign: TextAlign.center,
               style: TextStyle(color: pinkDark),
@@ -1861,7 +1859,7 @@ class _PartnerPageState extends State<PartnerPage> {
     String description,
   ) {
     return Card(
-      color: Colors.white,
+      color: _surface,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
@@ -1916,7 +1914,7 @@ class _PartnerPageState extends State<PartnerPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline,
               size: 60,
               color: pinkDark,
@@ -1952,10 +1950,10 @@ class _PartnerPageState extends State<PartnerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF7FA),
+      backgroundColor: _background,
       appBar: AppBar(
         title: const Text('LunaCare - Pasangan'),
-        backgroundColor: Colors.white,
+        backgroundColor: _surface,
         foregroundColor: pinkDark,
         elevation: 0,
       ),
@@ -1963,7 +1961,7 @@ class _PartnerPageState extends State<PartnerPage> {
         children: [
           Positioned.fill(
             child: isLoading
-                ? const Center(
+                ? Center(
                     child: CircularProgressIndicator(
                       color: pinkDark,
                     ),
@@ -1977,7 +1975,7 @@ class _PartnerPageState extends State<PartnerPage> {
                             : _buildDisconnectedView(),
           ),
           if (isBusy)
-            const Positioned.fill(
+            Positioned.fill(
               child: AbsorbPointer(
                 child: ColoredBox(
                   color: Colors.black12,

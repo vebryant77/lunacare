@@ -1,17 +1,3 @@
-import 'package:flutter/material.dart';
-
-// ======================================================
-// WARNA
-// ======================================================
-
-const Color kPink = Color(0xFFD97E9E);
-const Color kPinkDark = Color(0xFFC85F87);
-const Color kPinkLight = Color(0xFFFFEAF1);
-const Color kBackground = Color(0xFFFFF9FB);
-const Color kTextDark = Color(0xFF493A42);
-const Color kTextSoft = Color(0xFF8B7B83);
-const Color kBorder = Color(0xFFEDE3E7);
-
 // ======================================================
 // MODEL DATA ARTIKEL
 // ======================================================

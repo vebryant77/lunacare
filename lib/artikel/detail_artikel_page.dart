@@ -13,17 +13,21 @@ class DetailArtikelPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: kBackground,
+      backgroundColor: theme.scaffoldBackgroundColor,
 
       appBar: AppBar(
-        backgroundColor: kBackground,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Baca Artikel',
           style: TextStyle(
-            color: kTextDark,
+            color: scheme.onSurface,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
@@ -47,10 +51,10 @@ class DetailArtikelPage extends StatelessWidget {
                   return Container(
                     width: double.infinity,
                     height: 220,
-                    color: kPinkLight,
-                    child: const Icon(
+                    color: scheme.secondaryContainer,
+                    child: Icon(
                       Icons.image_not_supported_outlined,
-                      color: kPinkDark,
+                      color: scheme.primary,
                       size: 45,
                     ),
                   );
@@ -62,8 +66,8 @@ class DetailArtikelPage extends StatelessWidget {
 
             Text(
               artikel.kategori.toUpperCase(),
-              style: const TextStyle(
-                color: kPinkDark,
+              style: TextStyle(
+                color: scheme.primary,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),
@@ -73,8 +77,8 @@ class DetailArtikelPage extends StatelessWidget {
 
             Text(
               artikel.judul,
-              style: const TextStyle(
-                color: kTextDark,
+              style: TextStyle(
+                color: scheme.onSurface,
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
                 height: 1.3,
@@ -85,9 +89,9 @@ class DetailArtikelPage extends StatelessWidget {
 
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.menu_book_outlined,
-                  color: kTextSoft,
+                  color: scheme.onSurfaceVariant,
                   size: 16,
                 ),
 
@@ -95,21 +99,24 @@ class DetailArtikelPage extends StatelessWidget {
 
                 Text(
                   'LunaCare • ${artikel.menitBaca} menit baca',
-                  style: const TextStyle(color: kTextSoft, fontSize: 11),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
 
             const SizedBox(height: 18),
 
-            const Divider(color: kBorder),
+            Divider(color: scheme.outlineVariant),
 
             const SizedBox(height: 18),
 
             Text(
               artikel.ringkasan,
-              style: const TextStyle(
-                color: kTextDark,
+              style: TextStyle(
+                color: scheme.onSurface,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 height: 1.7,
@@ -125,8 +132,8 @@ class DetailArtikelPage extends StatelessWidget {
                   children: [
                     Text(
                       bagian.judul,
-                      style: const TextStyle(
-                        color: kTextDark,
+                      style: TextStyle(
+                        color: scheme.onSurface,
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                       ),
@@ -136,8 +143,8 @@ class DetailArtikelPage extends StatelessWidget {
 
                     Text(
                       bagian.isi,
-                      style: const TextStyle(
-                        color: kTextDark,
+                      style: TextStyle(
+                        color: scheme.onSurface,
                         fontSize: 13,
                         height: 1.8,
                       ),
@@ -152,15 +159,15 @@ class DetailArtikelPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: kPinkLight,
+                color: scheme.secondaryContainer,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, color: kPinkDark, size: 20),
+                  Icon(Icons.info_outline, color: scheme.primary, size: 20),
 
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
 
                   Expanded(
                     child: Text(
@@ -168,7 +175,7 @@ class DetailArtikelPage extends StatelessWidget {
                       'edukasi umum dan bukan pengganti '
                       'konsultasi dengan tenaga kesehatan.',
                       style: TextStyle(
-                        color: kTextDark,
+                        color: scheme.onSecondaryContainer,
                         fontSize: 11,
                         height: 1.5,
                       ),

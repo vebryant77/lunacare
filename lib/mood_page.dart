@@ -1,17 +1,4 @@
-
 import 'package:flutter/material.dart';
-
-// ======================================================
-// WARNA LUNACARE
-// ======================================================
-
-const Color kPink = Color(0xFFD97E9E);
-const Color kPinkDark = Color(0xFFC85F87);
-const Color kPinkLight = Color(0xFFFFEAF1);
-const Color kBackground = Color(0xFFFFF9FB);
-const Color kTextDark = Color(0xFF493A42);
-const Color kTextSoft = Color(0xFF8B7B83);
-const Color kBorder = Color(0xFFEDE3E7);
 
 // ======================================================
 // MODEL DATA MOOD
@@ -284,6 +271,10 @@ class MoodPage extends StatefulWidget {
 }
 
 class _MoodPageState extends State<MoodPage> {
+  // Warna selalu mengikuti tema aktif dari MaterialApp.
+  ColorScheme get _scheme => Theme.of(context).colorScheme;
+  Color get _background => Theme.of(context).scaffoldBackgroundColor;
+
   String? selectedMood;
 
   final TextEditingController noteController =
@@ -399,17 +390,17 @@ class _MoodPageState extends State<MoodPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _scheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: _scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: const TextStyle(
-              color: kTextDark,
+            style: TextStyle(
+              color: _scheme.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -420,8 +411,8 @@ class _MoodPageState extends State<MoodPage> {
 
             Text(
               subtitle,
-              style: const TextStyle(
-                color: kTextSoft,
+              style: TextStyle(
+                color: _scheme.onSurfaceVariant,
                 fontSize: 12,
                 height: 1.4,
               ),
@@ -446,9 +437,9 @@ class _MoodPageState extends State<MoodPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.check_circle_outline,
-            color: kPinkDark,
+            color: _scheme.primary,
             size: 18,
           ),
 
@@ -457,8 +448,8 @@ class _MoodPageState extends State<MoodPage> {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
-                color: kTextDark,
+              style: TextStyle(
+                color: _scheme.onSurface,
                 fontSize: 12,
                 height: 1.5,
               ),
@@ -484,10 +475,10 @@ class _MoodPageState extends State<MoodPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Saran untuk Hari Ini',
           style: TextStyle(
-            color: kTextDark,
+            color: _scheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -495,11 +486,11 @@ class _MoodPageState extends State<MoodPage> {
 
         const SizedBox(height: 7),
 
-        const Text(
+        Text(
           'Saran sederhana berdasarkan '
           'suasana hati yang kamu pilih.',
           style: TextStyle(
-            color: kTextSoft,
+            color: _scheme.onSurfaceVariant,
             fontSize: 12,
           ),
         ),
@@ -514,15 +505,15 @@ class _MoodPageState extends State<MoodPage> {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: kPinkLight,
+            color: _scheme.secondaryContainer,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.favorite_border,
-                color: kPinkDark,
+                color: _scheme.primary,
                 size: 23,
               ),
 
@@ -535,8 +526,8 @@ class _MoodPageState extends State<MoodPage> {
                   children: [
                     Text(
                       'Mood: $selectedMood',
-                      style: const TextStyle(
-                        color: kPinkDark,
+                      style: TextStyle(
+                        color: _scheme.primary,
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
@@ -546,8 +537,8 @@ class _MoodPageState extends State<MoodPage> {
 
                     Text(
                       recommendation.message,
-                      style: const TextStyle(
-                        color: kTextDark,
+                      style: TextStyle(
+                        color: _scheme.onSurface,
                         fontSize: 12,
                         height: 1.5,
                       ),
@@ -599,14 +590,14 @@ class _MoodPageState extends State<MoodPage> {
 
         const SizedBox(height: 15),
 
-        const Text(
+        Text(
           'Saran ini bersifat edukasi umum, bukan '
           'diagnosis atau pengobatan. Jika perubahan '
           'mood sangat berat, berlangsung lama, '
           'atau mengganggu aktivitas, konsultasikan '
           'dengan tenaga kesehatan.',
           style: TextStyle(
-            color: kTextSoft,
+            color: _scheme.onSurfaceVariant,
             fontSize: 11,
             height: 1.5,
           ),
@@ -622,16 +613,16 @@ class _MoodPageState extends State<MoodPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBackground,
+      backgroundColor: _background,
 
       appBar: AppBar(
-        backgroundColor: kBackground,
+        backgroundColor: _background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Catat Mood',
           style: TextStyle(
-            color: kTextDark,
+            color: _scheme.onSurface,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
@@ -652,10 +643,10 @@ class _MoodPageState extends State<MoodPage> {
             // HEADER
             // ==========================================
 
-            const Text(
+            Text(
               'Bagaimana perasaanmu hari ini?',
               style: TextStyle(
-                color: kTextDark,
+                color: _scheme.onSurface,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
@@ -663,12 +654,12 @@ class _MoodPageState extends State<MoodPage> {
 
             const SizedBox(height: 6),
 
-            const Text(
+            Text(
               'Pilih mood untuk mendapatkan '
               'saran makanan dan aktivitas '
               'yang sesuai.',
               style: TextStyle(
-                color: kTextSoft,
+                color: _scheme.onSurfaceVariant,
                 fontSize: 12,
                 height: 1.5,
               ),
@@ -715,14 +706,14 @@ class _MoodPageState extends State<MoodPage> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: selected
-                            ? kPinkLight
-                            : Colors.white,
+                            ? _scheme.secondaryContainer
+                            : _scheme.surface,
                         borderRadius:
                             BorderRadius.circular(12),
                         border: Border.all(
                           color: selected
-                              ? kPink
-                              : kBorder,
+                              ? _scheme.primary
+                              : _scheme.outlineVariant,
                           width: selected ? 1.5 : 1,
                         ),
                       ),
@@ -744,8 +735,8 @@ class _MoodPageState extends State<MoodPage> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: selected
-                                  ? kPinkDark
-                                  : kTextDark,
+                                  ? _scheme.primary
+                                  : _scheme.onSurface,
                               fontSize: 11,
                               fontWeight: selected
                                   ? FontWeight.bold
@@ -773,6 +764,7 @@ class _MoodPageState extends State<MoodPage> {
                   'yang kamu rasakan hari ini.',
               child: TextField(
                 controller: noteController,
+                style: TextStyle(color: _scheme.onSurface),
                 maxLines: 3,
                 onChanged: (_) {
                   if (hasSaved) {
@@ -785,23 +777,23 @@ class _MoodPageState extends State<MoodPage> {
                   hintText:
                       'Contoh: Hari ini merasa lelah '
                       'setelah banyak aktivitas...',
-                  hintStyle: const TextStyle(
-                    color: kTextSoft,
+                  hintStyle: TextStyle(
+                    color: _scheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                   filled: true,
-                  fillColor: kBackground,
+                  fillColor: _background,
                   border: OutlineInputBorder(
                     borderRadius:
                         BorderRadius.circular(10),
                     borderSide:
-                        const BorderSide(color: kBorder),
+                        BorderSide(color: _scheme.outlineVariant),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius:
                         BorderRadius.circular(10),
                     borderSide:
-                        const BorderSide(color: kBorder),
+                        BorderSide(color: _scheme.outlineVariant),
                   ),
                 ),
               ),
@@ -825,7 +817,8 @@ class _MoodPageState extends State<MoodPage> {
                   'Simpan Mood',
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: kPink,
+                  backgroundColor: _scheme.primary,
+                  foregroundColor: _scheme.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius:
                         BorderRadius.circular(11),
@@ -839,10 +832,10 @@ class _MoodPageState extends State<MoodPage> {
             Center(
               child: TextButton(
                 onPressed: resetForm,
-                child: const Text(
+                child: Text(
                   'Batalkan Perubahan',
                   style: TextStyle(
-                    color: kPinkDark,
+                    color: _scheme.primary,
                     fontSize: 12,
                   ),
                 ),
@@ -860,15 +853,15 @@ class _MoodPageState extends State<MoodPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(13),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _scheme.surface,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: kBorder),
+                  border: Border.all(color: _scheme.outlineVariant),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle_outline,
-                      color: kPinkDark,
+                      color: _scheme.primary,
                     ),
 
                     const SizedBox(width: 10),
@@ -878,8 +871,8 @@ class _MoodPageState extends State<MoodPage> {
                         'Mood $selectedMood berhasil '
                         'dicatat pada '
                         '${formatMoodDate(today)}.',
-                        style: const TextStyle(
-                          color: kTextDark,
+                        style: TextStyle(
+                          color: _scheme.onSurface,
                           fontSize: 12,
                         ),
                       ),

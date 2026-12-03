@@ -18,10 +18,15 @@ class LatePeriodPage extends StatefulWidget {
 }
 
 class _LatePeriodPageState extends State<LatePeriodPage> {
-  static const pink = Color(0xFFC85F87);
-  static const pinkLight = Color(0xFFFFEAF1);
-  static const background = Color(0xFFFFF9FB);
-  static const textDark = Color(0xFF493A42);
+  ColorScheme get _scheme => Theme.of(context).colorScheme;
+  Color get pink => _scheme.primary;
+  Color get pinkLight => _scheme.secondaryContainer;
+  Color get background => Theme.of(context).scaffoldBackgroundColor;
+  Color get textDark => _scheme.onSurface;
+  Color get _surface => _scheme.surface;
+  Color get _textSoft => _scheme.onSurfaceVariant;
+  Color get _border => _scheme.outlineVariant;
+  bool get _dark => Theme.of(context).brightness == Brightness.dark;
   static const symptoms = <String>[
     'Mual atau muntah', 'Payudara terasa nyeri atau sensitif',
     'Mudah lelah', 'Lebih sering buang air kecil',
@@ -174,11 +179,11 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
     width: double.infinity,
     margin: const EdgeInsets.only(bottom: 14),
     padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(color: Colors.white,
+    decoration: BoxDecoration(color: _surface,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFEDE3E7))),
+      border: Border.all(color: _border)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: textDark)),
+      Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: textDark)),
       const SizedBox(height: 12), ...children,
     ]),
   );
@@ -187,31 +192,38 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
     Wrap(spacing: 8, runSpacing: 8, children: [
       for (final entry in options.entries)
         ChoiceChip(label: Text(entry.value), selected: selected == entry.key,
-          selectedColor: pinkLight, onSelected: (_) => _change(() => onChanged(entry.key))),
+          selectedColor: pinkLight, checkmarkColor: _scheme.onSecondaryContainer,
+          labelStyle: TextStyle(color: selected == entry.key
+            ? _scheme.onSecondaryContainer : textDark), onSelected: (_) => _change(() => onChanged(entry.key))),
     ]);
 
   Widget _checks(List<String> options, Set<String> selected, bool none,
       VoidCallback onNone, ValueChanged<String> onToggle) => Column(children: [
     for (final item in options)
       CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
-        activeColor: pink, title: Text(item), value: selected.contains(item),
+        activeColor: pink, checkColor: _scheme.onPrimary, title: Text(item), value: selected.contains(item),
         onChanged: (_) => _change(() => onToggle(item))),
     CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
-      activeColor: pink, title: const Text('Tidak ada dari pilihan di atas'), value: none,
+      activeColor: pink, checkColor: _scheme.onPrimary, title: const Text('Tidak ada dari pilihan di atas'), value: none,
       onChanged: (_) => _change(onNone)),
   ]);
 
-  Widget _notice(String title, String message, {bool danger = false}) => Container(
-    width: double.infinity, padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: danger ? const Color(0xFFFFE9E7) : pinkLight,
-      borderRadius: BorderRadius.circular(12)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Icon(danger ? Icons.warning_amber_rounded : Icons.info_outline,
-        color: danger ? Colors.red.shade800 : pink), const SizedBox(width: 8),
-        Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)))]),
-      const SizedBox(height: 8), Text(message),
-    ]),
-  );
+  Widget _notice(String title, String message, {bool danger = false}) {
+    final ink = danger ? _scheme.onErrorContainer : _scheme.onSecondaryContainer;
+    return Container(
+      width: double.infinity, padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: danger ? _scheme.errorContainer : pinkLight,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: danger ? _scheme.error : _border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [Icon(danger ? Icons.warning_amber_rounded : Icons.info_outline,
+          color: danger ? ink : pink), const SizedBox(width: 8),
+          Expanded(child: Text(title, style: TextStyle(color: ink, fontWeight: FontWeight.bold)))]),
+        const SizedBox(height: 8), Text(message, style: TextStyle(color: ink)),
+      ]),
+    );
+  }
 
   Widget _safetyAdvice() {
     if (_hasEmergency) {
@@ -269,22 +281,25 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
 
   Widget _pregnancyHighlight() {
     final percent = _symptomPercent;
+    final heroBase = _dark ? _scheme.primaryContainer : pink;
+    final heroInk = _dark ? _scheme.onPrimaryContainer : _scheme.onPrimary;
+    final heroShade = Color.alphaBlend(Colors.black.withValues(alpha: 0.14), heroBase);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
         width: double.infinity,
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFA94B70), pink],
+            colors: [heroShade, heroBase],
           ),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(children: [
-          const Text('RINGKASAN GEJALA',
+          Text('RINGKASAN GEJALA',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white, fontSize: 13,
+            style: TextStyle(color: heroInk, fontSize: 13,
               fontWeight: FontWeight.w600, letterSpacing: 1)),
           const SizedBox(height: 18),
           Semantics(
@@ -297,19 +312,19 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
                 SizedBox.expand(child: CircularProgressIndicator(
                   value: percent / 100,
                   strokeWidth: 7,
-                  backgroundColor: Colors.white24,
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                  backgroundColor: heroInk.withValues(alpha: 0.25),
+                  valueColor: AlwaysStoppedAnimation<Color>(heroInk),
                 )),
                 Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     FittedBox(fit: BoxFit.scaleDown,
-                      child: Text('$percent%', style: const TextStyle(
-                        color: Colors.white, fontSize: 44,
+                      child: Text('$percent%', style: TextStyle(
+                        color: heroInk, fontSize: 44,
                         fontWeight: FontWeight.bold, height: 1.1))),
                     const SizedBox(height: 4),
-                    const Text('Gejala dialami', textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white, fontSize: 12)),
+                    Text('Gejala dialami', textAlign: TextAlign.center,
+                      style: TextStyle(color: heroInk, fontSize: 12)),
                   ]),
                 ),
               ]),
@@ -318,12 +333,12 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
           const SizedBox(height: 16),
           Text('${_symptoms.length} dari ${symptoms.length} gejala dalam daftar',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 17,
+            style: TextStyle(color: heroInk, fontSize: 17,
               fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          const Text('Pastikan lagi dengan cek ke dokter atau melalui Testpack',
+          Text('Persentase ini menunjukkan jumlah gejala yang dipilih, bukan peluang hamil. Konfirmasi dengan test pack atau dokter.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white, fontSize: 13, height: 1.5)),
+            style: TextStyle(color: heroInk, fontSize: 13, height: 1.5)),
         ]),
       ),
       const SizedBox(height: 14),
@@ -332,13 +347,13 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
         decoration: BoxDecoration(color: pinkLight,
           borderRadius: BorderRadius.circular(16)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Kemungkinan Kehamilan', style: TextStyle(
+          Text('Kemungkinan Kehamilan', style: TextStyle(
             fontSize: 15, fontWeight: FontWeight.w600, color: textDark)),
           const SizedBox(height: 8),
-          Text(_pregnancyStatus, style: const TextStyle(
+          Text(_pregnancyStatus, style: TextStyle(
             color: pink, fontSize: 23, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          const Text('Gejala saja tidak dapat menentukan peluang hamil. '
+          Text('Gejala saja tidak dapat menentukan peluang hamil. '
             'Konfirmasi dengan test pack fisik atau pemeriksaan dokter.',
             style: TextStyle(color: textDark, height: 1.5)),
         ]),
@@ -354,17 +369,17 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
       decoration: BoxDecoration(color: pinkLight,
         borderRadius: BorderRadius.circular(16)),
       child: Column(children: [
-        const Icon(Icons.calendar_month_outlined, color: pink, size: 30),
+        Icon(Icons.calendar_month_outlined, color: pink, size: 30),
         const SizedBox(height: 8),
         if (difference != null) ...[
-          Text('${difference.abs()}', style: const TextStyle(
+          Text('${difference.abs()}', style: TextStyle(
             fontSize: 42, height: 1.1, fontWeight: FontWeight.bold, color: pink)),
           Text(difference > 0 ? 'hari lewat perkiraan menstruasi' :
             difference == 0 ? 'hari — jadwal perkiraan hari ini' :
             'hari menuju perkiraan menstruasi', textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w600, color: textDark)),
+            style: TextStyle(fontWeight: FontWeight.w600, color: textDark)),
         ] else Text(_calendarResult, textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: textDark)),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: textDark)),
         if (_expected != null) ...[
           const SizedBox(height: 8),
           Text('Perkiraan: ${_format(_expected!)}', textAlign: TextAlign.center),
@@ -387,7 +402,7 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
         child: Icon(icon, color: pink, size: 23)),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontSize: 15,
+        Text(title, style: TextStyle(fontSize: 15,
           fontWeight: FontWeight.bold, color: textDark)),
         const SizedBox(height: 5),
         Text(message, style: const TextStyle(height: 1.45)),
@@ -406,7 +421,7 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
         const SizedBox(height: 14),
         _cycleHighlight(),
         const SizedBox(height: 20),
-        const Text('Rekomendasi Untukmu', style: TextStyle(
+        Text('Rekomendasi Untukmu', style: TextStyle(
           fontSize: 18, fontWeight: FontWeight.bold, color: textDark)),
         const SizedBox(height: 8),
         _adviceTile(Icons.fact_check_outlined,
@@ -417,7 +432,7 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
           'Periksakan kondisi jika hasil tes meragukan, menstruasi tetap belum datang '
           'setelah tes ulang, atau keluhan mengganggu. Jika hasil positif, atur pemeriksaan lanjutan.'),
         const Divider(height: 28),
-        const Text('Gejala yang Kamu Alami', style: TextStyle(
+        Text('Gejala yang Kamu Alami', style: TextStyle(
           fontSize: 17, fontWeight: FontWeight.bold, color: textDark)),
         const SizedBox(height: 10),
         if (_symptoms.isEmpty)
@@ -432,7 +447,7 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
           style: TextStyle(fontSize: 12)),
         if (_factors.isNotEmpty) ...[
           const Divider(height: 28),
-          const Text('Kondisi Lain yang Dilaporkan', style: TextStyle(
+          Text('Kondisi Lain yang Dilaporkan', style: TextStyle(
             fontSize: 17, fontWeight: FontWeight.bold, color: textDark)),
           const SizedBox(height: 8), Text(_factors.join(' • ')),
           const SizedBox(height: 6),
@@ -450,19 +465,19 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
           'dengan dokter. Nyeri hebat, pingsan atau perdarahan banyak memerlukan pertolongan darurat.'),
       ],
       const SizedBox(height: 12),
-      const Text('Hasil ini merupakan pemeriksaan awal, bukan diagnosis. '
+      Text('Hasil ini merupakan pemeriksaan awal, bukan diagnosis. '
         'Konfirmasi kehamilan memerlukan test pack fisik atau pemeriksaan tenaga kesehatan.',
-        style: TextStyle(fontSize: 12, color: Colors.grey)),
+        style: TextStyle(fontSize: 12, color: _textSoft)),
       const SizedBox(height: 8),
-      const Text('Sumber edukasi: NHS — Doing a pregnancy test; Missed or late periods; '
+      Text('Sumber edukasi: NHS — Doing a pregnancy test; Missed or late periods; '
         'Signs and symptoms of pregnancy; Ectopic pregnancy.',
-        style: TextStyle(fontSize: 11, color: Colors.grey)),
+        style: TextStyle(fontSize: 11, color: _textSoft)),
     ]));
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: background,
-    appBar: AppBar(title: const Text('Tes Keterlambatan'), backgroundColor: Colors.white,
+    appBar: AppBar(title: const Text('Tes Keterlambatan'), backgroundColor: _surface,
       foregroundColor: pink, elevation: 0),
     body: SafeArea(child: Center(child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 640),
@@ -470,7 +485,7 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
         child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(padding: const EdgeInsets.all(24), margin: const EdgeInsets.only(bottom: 18),
             decoration: BoxDecoration(color: pinkLight, borderRadius: BorderRadius.circular(22)),
-            child: const Column(children: [
+            child: Column(children: [
               Icon(Icons.favorite_border_rounded, size: 48, color: pink), SizedBox(height: 12),
               Text('Kenali Kondisi Tubuhmu', textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 23, color: textDark, fontWeight: FontWeight.bold)),
@@ -482,7 +497,7 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
               icon: const Icon(Icons.calendar_month_outlined),
               label: Text(_lastPeriod == null ? 'Pilih tanggal' : _format(_lastPeriod!))),
             CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('Tidak tahu atau tidak ingat'),
-              value: _unknownDate, activeColor: pink, onChanged: (v) => _change(() {
+              value: _unknownDate, activeColor: pink, checkColor: _scheme.onPrimary, onChanged: (v) => _change(() {
                 _unknownDate = v ?? false; if (_unknownDate) _lastPeriod = null;
               })),
           ]),
@@ -497,7 +512,7 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
                 final n = int.tryParse(v ?? '');
                 return n == null || n < 1 || n > 365 ? 'Masukkan 1–365 hari atau pilih Tidak tahu.' : null;
               }),
-            CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('Tidak tahu'), activeColor: pink,
+            CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('Tidak tahu'), activeColor: pink, checkColor: _scheme.onPrimary,
               value: _unknownCycle, onChanged: (v) => _change(() { _unknownCycle = v ?? false; if (_unknownCycle) _cycle.clear(); })),
           ]),
           _panel('3. Apakah siklusmu biasanya teratur?', [
@@ -535,12 +550,12 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
               decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Ceritakan keluhan yang kamu alami'),
               onChanged: (_) => _change(() {})),
           ]),
-          const Text('Jawaban digunakan di halaman ini saja, tidak disimpan ke database atau dibagikan kepada pasangan.',
-            style: TextStyle(fontSize: 12, color: Colors.grey)),
+          Text('Jawaban digunakan di halaman ini saja, tidak disimpan ke database atau dibagikan kepada pasangan.',
+            style: TextStyle(fontSize: 12, color: _textSoft)),
           const SizedBox(height: 14),
           if (_error != null) ...[Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)), const SizedBox(height: 8)],
           FilledButton.icon(onPressed: _calculate, icon: const Icon(Icons.fact_check_outlined),
-            style: FilledButton.styleFrom(backgroundColor: pink, foregroundColor: Colors.white, padding: const EdgeInsets.all(16)),
+            style: FilledButton.styleFrom(backgroundColor: pink, foregroundColor: _scheme.onPrimary, padding: const EdgeInsets.all(16)),
             label: const Text('Lihat Hasil Pemeriksaan')),
           if (_showResult) ...[const SizedBox(height: 18), _result()],
           TextButton(onPressed: _reset, child: const Text('Isi Ulang Kuesioner')),

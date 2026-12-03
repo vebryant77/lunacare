@@ -1,14 +1,5 @@
-
 import 'package:flutter/material.dart';
 import 'services/period_repository.dart';
-
-const Color kPink = Color(0xFFD97E9E);
-const Color kPinkDark = Color(0xFFC85F87);
-const Color kPinkLight = Color(0xFFFFEAF1);
-const Color kBackground = Color(0xFFFFF9FB);
-const Color kTextDark = Color(0xFF493A42);
-const Color kTextSoft = Color(0xFF8B7B83);
-const Color kBorder = Color(0xFFEDE3E7);
 
 // Kompatibilitas dengan navigasi versi sebelumnya.
 class PeriodData {
@@ -141,7 +132,7 @@ class _CalendarPageState extends State<CalendarPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(22),
@@ -150,6 +141,7 @@ class _CalendarPageState extends State<CalendarPage> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (sheetContext, updateSheet) {
+            final colors = Theme.of(sheetContext).colorScheme;
             Future<void> pickStart() async {
               final selected = await showDatePicker(
                 context: sheetContext,
@@ -301,8 +293,8 @@ class _CalendarPageState extends State<CalendarPage> {
                       editing == null
                           ? 'Catat Menstruasi'
                           : 'Edit Menstruasi',
-                      style: const TextStyle(
-                        color: kTextDark,
+                      style: TextStyle(
+                        color: colors.onSurface,
                         fontSize: 21,
                         fontWeight: FontWeight.bold,
                       ),
@@ -310,11 +302,11 @@ class _CalendarPageState extends State<CalendarPage> {
 
                     const SizedBox(height: 7),
 
-                    const Text(
+                    Text(
                       'Masukkan tanggal berdasarkan '
                       'menstruasi yang benar-benar dialami.',
                       style: TextStyle(
-                        color: kTextSoft,
+                        color: colors.onSurfaceVariant,
                         fontSize: 12,
                         height: 1.5,
                       ),
@@ -322,10 +314,10 @@ class _CalendarPageState extends State<CalendarPage> {
 
                     const SizedBox(height: 24),
 
-                    const Text(
+                    Text(
                       'Tanggal Mulai',
                       style: TextStyle(
-                        color: kTextDark,
+                        color: colors.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -333,16 +325,17 @@ class _CalendarPageState extends State<CalendarPage> {
                     const SizedBox(height: 8),
 
                     dateSelector(
+                      sheetContext,
                       text: formatPeriodDate(start),
                       onTap: pickStart,
                     ),
 
                     const SizedBox(height: 18),
 
-                    const Text(
+                    Text(
                       'Tanggal Selesai (Opsional)',
                       style: TextStyle(
-                        color: kTextDark,
+                        color: colors.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -350,6 +343,7 @@ class _CalendarPageState extends State<CalendarPage> {
                     const SizedBox(height: 8),
 
                     dateSelector(
+                      sheetContext,
                       text: end == null
                           ? 'Belum dicatat'
                           : formatPeriodDate(end!),
@@ -387,7 +381,6 @@ class _CalendarPageState extends State<CalendarPage> {
                               : 'Simpan Menstruasi',
                         ),
                         style: FilledButton.styleFrom(
-                          backgroundColor: kPink,
                           shape: RoundedRectangleBorder(
                             borderRadius:
                                 BorderRadius.circular(12),
@@ -405,12 +398,12 @@ class _CalendarPageState extends State<CalendarPage> {
     );
   }
 
-  Widget dateSelector({
+  Widget dateSelector(BuildContext context, {
     required String text,
     required VoidCallback onTap,
   }) {
     return Material(
-      color: kBackground,
+      color: Theme.of(context).scaffoldBackgroundColor,
       borderRadius: BorderRadius.circular(11),
       child: InkWell(
         onTap: onTap,
@@ -418,29 +411,29 @@ class _CalendarPageState extends State<CalendarPage> {
         child: Container(
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
-            border: Border.all(color: kBorder),
+            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
             borderRadius: BorderRadius.circular(11),
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_today_outlined,
-                color: kPinkDark,
+                color: Theme.of(context).colorScheme.primary,
                 size: 20,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   text,
-                  style: const TextStyle(
-                    color: kTextDark,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
                   ),
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.keyboard_arrow_down,
-                color: kTextSoft,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ],
           ),
@@ -458,6 +451,7 @@ class _CalendarPageState extends State<CalendarPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          backgroundColor: Theme.of(dialogContext).colorScheme.surface,
           title: const Text('Hapus Menstruasi?'),
           content: Text(
             'Catatan ${formatPeriodDate(period.startDate)} '
@@ -470,9 +464,6 @@ class _CalendarPageState extends State<CalendarPage> {
               child: const Text('Batal'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: kPinkDark,
-              ),
               onPressed: () =>
                   Navigator.pop(dialogContext, true),
               child: const Text('Hapus'),
@@ -528,9 +519,9 @@ class _CalendarPageState extends State<CalendarPage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         children: [
@@ -538,9 +529,9 @@ class _CalendarPageState extends State<CalendarPage> {
             children: [
               IconButton(
                 onPressed: () => changeMonth(-1),
-                icon: const Icon(
+                icon: Icon(
                   Icons.chevron_left,
-                  color: kPinkDark,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
               Expanded(
@@ -548,8 +539,8 @@ class _CalendarPageState extends State<CalendarPage> {
                   '${months[visibleMonth.month - 1]} '
                   '${visibleMonth.year}',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: kTextDark,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -557,9 +548,9 @@ class _CalendarPageState extends State<CalendarPage> {
               ),
               IconButton(
                 onPressed: () => changeMonth(1),
-                icon: const Icon(
+                icon: Icon(
                   Icons.chevron_right,
-                  color: kPinkDark,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ],
@@ -574,8 +565,8 @@ class _CalendarPageState extends State<CalendarPage> {
                     child: Center(
                       child: Text(
                         day,
-                        style: const TextStyle(
-                          color: kTextSoft,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11,
                         ),
                       ),
@@ -623,21 +614,23 @@ class _CalendarPageState extends State<CalendarPage> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: startDay
-                        ? kPinkDark
+                        ? Theme.of(context).colorScheme.primary
                         : periodDay
-                            ? kPinkLight
+                            ? Theme.of(context).colorScheme.secondaryContainer
                             : Colors.transparent,
                     shape: BoxShape.circle,
                     border: isToday && !startDay
-                        ? Border.all(color: kPink)
+                        ? Border.all(color: Theme.of(context).colorScheme.primary)
                         : null,
                   ),
                   child: Text(
                     '$day',
                     style: TextStyle(
                       color: startDay
-                          ? Colors.white
-                          : kTextDark,
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : periodDay
+                              ? Theme.of(context).colorScheme.onSecondaryContainer
+                              : Theme.of(context).colorScheme.onSurface,
                       fontSize: 12,
                       fontWeight: startDay || isToday
                           ? FontWeight.bold
@@ -651,16 +644,16 @@ class _CalendarPageState extends State<CalendarPage> {
 
           const SizedBox(height: 14),
 
-          const Wrap(
+          Wrap(
             spacing: 16,
             runSpacing: 8,
             children: [
               CalendarLegend(
-                color: kPinkDark,
+                color: Theme.of(context).colorScheme.primary,
                 text: 'Mulai Haid',
               ),
               CalendarLegend(
-                color: kPinkLight,
+                color: Theme.of(context).colorScheme.secondaryContainer,
                 text: 'Hari Haid',
               ),
             ],
@@ -679,9 +672,9 @@ class _CalendarPageState extends State<CalendarPage> {
       margin: const EdgeInsets.only(bottom: 11),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Row(
         children: [
@@ -690,12 +683,12 @@ class _CalendarPageState extends State<CalendarPage> {
             height: 45,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: kPinkLight,
+              color: Theme.of(context).colorScheme.secondaryContainer,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.water_drop_outlined,
-              color: kPinkDark,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
 
@@ -708,8 +701,8 @@ class _CalendarPageState extends State<CalendarPage> {
               children: [
                 Text(
                   formatPeriodDate(period.startDate),
-                  style: const TextStyle(
-                    color: kTextDark,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                   ),
@@ -722,8 +715,8 @@ class _CalendarPageState extends State<CalendarPage> {
                       ? 'Tanggal selesai belum dicatat'
                       : 'Selesai: '
                         '${formatPeriodDate(period.endDate!)}',
-                  style: const TextStyle(
-                    color: kTextSoft,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 11,
                   ),
                 ),
@@ -732,8 +725,8 @@ class _CalendarPageState extends State<CalendarPage> {
                   const SizedBox(height: 4),
                   Text(
                     'Durasi: ${period.duration} hari',
-                    style: const TextStyle(
-                      color: kPinkDark,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
                       fontSize: 11,
                     ),
                   ),
@@ -745,18 +738,18 @@ class _CalendarPageState extends State<CalendarPage> {
           IconButton(
             tooltip: 'Edit',
             onPressed: () => openEditor(editing: period),
-            icon: const Icon(
+            icon: Icon(
               Icons.edit_outlined,
-              color: kPinkDark,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
 
           IconButton(
             tooltip: 'Hapus',
             onPressed: () => deletePeriod(period),
-            icon: const Icon(
+            icon: Icon(
               Icons.delete_outline,
-              color: kTextSoft,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -771,15 +764,15 @@ class _CalendarPageState extends State<CalendarPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       appBar: AppBar(
-        backgroundColor: kBackground,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title: Text(
           'Kalender Menstruasi',
           style: TextStyle(
-            color: kTextDark,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 19,
             fontWeight: FontWeight.bold,
           ),
@@ -787,9 +780,9 @@ class _CalendarPageState extends State<CalendarPage> {
       ),
 
       body: loading
-          ? const Center(
+          ? Center(
               child: CircularProgressIndicator(
-                color: kPink,
+                color: Theme.of(context).colorScheme.primary,
               ),
             )
           : SingleChildScrollView(
@@ -800,10 +793,10 @@ class _CalendarPageState extends State<CalendarPage> {
                 crossAxisAlignment:
                     CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Pantau Siklus Menstruasimu',
                     style: TextStyle(
-                      color: kTextDark,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
@@ -811,11 +804,11 @@ class _CalendarPageState extends State<CalendarPage> {
 
                   const SizedBox(height: 7),
 
-                  const Text(
+                  Text(
                     'Catat menstruasi dari bulan ke bulan '
                     'untuk melihat pola siklusmu.',
                     style: TextStyle(
-                      color: kTextSoft,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
                       height: 1.5,
                     ),
@@ -833,7 +826,6 @@ class _CalendarPageState extends State<CalendarPage> {
                     child: FilledButton.icon(
                       onPressed: () => openEditor(),
                       style: FilledButton.styleFrom(
-                        backgroundColor: kPink,
                         shape: RoundedRectangleBorder(
                           borderRadius:
                               BorderRadius.circular(12),
@@ -850,11 +842,11 @@ class _CalendarPageState extends State<CalendarPage> {
 
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Riwayat Menstruasi',
                           style: TextStyle(
-                            color: kTextDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
                           ),
@@ -862,8 +854,8 @@ class _CalendarPageState extends State<CalendarPage> {
                       ),
                       Text(
                         '${periods.length} catatan',
-                        style: const TextStyle(
-                          color: kTextSoft,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11,
                         ),
                       ),
@@ -877,23 +869,23 @@ class _CalendarPageState extends State<CalendarPage> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(25),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius:
                             BorderRadius.circular(12),
-                        border: Border.all(color: kBorder),
+                        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                       ),
-                      child: const Column(
+                      child: Column(
                         children: [
                           Icon(
                             Icons.event_note_outlined,
-                            color: kPinkDark,
+                            color: Theme.of(context).colorScheme.primary,
                             size: 32,
                           ),
-                          SizedBox(height: 12),
+                          const SizedBox(height: 12),
                           Text(
                             'Belum ada catatan menstruasi',
                             style: TextStyle(
-                              color: kTextDark,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 13,
                             ),
                           ),
@@ -905,13 +897,13 @@ class _CalendarPageState extends State<CalendarPage> {
 
                   const SizedBox(height: 13),
 
-                  const Text(
+                  Text(
                     'Data disimpan secara lokal di '
                     'perangkat ini. Menghapus aplikasi '
                     'atau data aplikasi dapat '
                     'menghapus riwayat.',
                     style: TextStyle(
-                      color: kTextSoft,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11,
                       height: 1.5,
                     ),
@@ -944,14 +936,14 @@ class CalendarLegend extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             shape: BoxShape.circle,
-            border: Border.all(color: kBorder),
+            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
           ),
         ),
         const SizedBox(width: 6),
         Text(
           text,
-          style: const TextStyle(
-            color: kTextSoft,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 10,
           ),
         ),

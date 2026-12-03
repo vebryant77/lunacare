@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'theme/app_colors.dart';
+import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
 
 import 'calendar_page.dart';
 import 'mood_page.dart';
@@ -14,56 +18,51 @@ import 'partner/partner_page.dart';
 import 'late_periode_page.dart';
 
 // ======================================================
-// WARNA LUNACARE
+// MAIN — GLOBAL THEME
 // ======================================================
 
-const Color kPink = Color(0xFFD97E9E);
-const Color kPinkDark = Color(0xFFC85F87);
-const Color kPinkLight = Color(0xFFFFEAF1);
-const Color kBackground = Color(0xFFFFF9FB);
-const Color kTextDark = Color(0xFF493A42);
-const Color kTextSoft = Color(0xFF8B7B83);
-const Color kBorder = Color(0xFFEDE3E7);
-
-// ======================================================
-// MAIN
-// ======================================================
-
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ThemeController.instance.loadTheme();
   runApp(const LunaCareApp());
 }
 
 class LunaCareApp extends StatelessWidget {
   const LunaCareApp({super.key});
 
+  // Bypass hanya tersedia pada debug build.
+  static const bool bypassLogin = kDebugMode &&
+      bool.fromEnvironment('BYPASS_LOGIN', defaultValue: false);
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'LunaCare',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: kPink),
-        scaffoldBackgroundColor: kBackground,
-      ),
-      home: Builder(
-        builder: (context) {
-          return ProfileFlowPage(
-            onCompleted: (profile) {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => HomePage(
-                    profile: profile,
-                    onLogout: () {
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    },
-                  ),
+    final controller = ThemeController.instance;
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, child) => MaterialApp(
+        title: 'LunaCare',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: controller.themeMode,
+        home: bypassLogin
+            ? const HomePage()
+            : Builder(
+                builder: (context) => ProfileFlowPage(
+                  onCompleted: (profile) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => HomePage(
+                          profile: profile,
+                          onLogout: () {
+                            Navigator.of(context).popUntil((route) => route.isFirst);
+                          },
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          );
-        },
+              ),
       ),
     );
   }
@@ -98,11 +97,11 @@ class _LoginPageState extends State<LoginPage> {
       hintText: hint,
       prefixIcon: Icon(icon),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Theme.of(context).colorScheme.surface,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: kBorder),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
     );
   }
@@ -117,7 +116,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -127,42 +126,42 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.nightlight_round, size: 56, color: kPink),
+                  Icon(Icons.nightlight_round, size: 56, color: Theme.of(context).colorScheme.primary),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     'LunaCare',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: kPink,
+                      color: Theme.of(context).colorScheme.primary,
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 5),
-                  const Text(
+                  Text(
                     'Smart Menstrual & Wellness Tracker',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: kTextSoft, fontSize: 13),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
                   ),
                   const SizedBox(height: 43),
-                  const Text(
+                  Text(
                     'Selamat Datang',
                     style: TextStyle(
-                      color: kTextDark,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 27,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 7),
-                  const Text(
+                  Text(
                     'Masuk untuk melanjutkan ke LunaCare.',
-                    style: TextStyle(color: kTextSoft, fontSize: 13),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
                   ),
                   const SizedBox(height: 26),
-                  const Text(
+                  Text(
                     'Email',
                     style: TextStyle(
-                      color: kTextDark,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -176,10 +175,10 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Password',
                     style: TextStyle(
-                      color: kTextDark,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -212,7 +211,8 @@ class _LoginPageState extends State<LoginPage> {
                     child: FilledButton(
                       onPressed: login,
                       style: FilledButton.styleFrom(
-                        backgroundColor: kPink,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -221,10 +221,10 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 23),
-                  const Text(
+                  Text(
                     'Login masih menggunakan mode demo.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: kTextSoft, fontSize: 11),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11),
                   ),
                 ],
               ),
@@ -432,7 +432,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -505,32 +505,57 @@ class HomeHeader extends StatelessWidget {
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: kBorder)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(bottom: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.nightlight_round, color: kPink, size: 23),
+          Icon(Icons.nightlight_round, color: Theme.of(context).colorScheme.primary, size: 23),
           const SizedBox(width: 7),
-          const Text(
+          Text(
             'LunaCare',
             style: TextStyle(
-              color: kPink,
+              color: Theme.of(context).colorScheme.primary,
               fontSize: 21,
               fontWeight: FontWeight.bold,
             ),
           ),
           const Spacer(),
-          const Icon(Icons.notifications_none_outlined, color: kTextSoft),
-          const SizedBox(width: 16),
+          Icon(Icons.notifications_none_outlined, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          PopupMenuButton<ThemeMode>(
+            tooltip: 'Tampilan aplikasi',
+            icon: Icon(
+              Theme.of(context).brightness == Brightness.dark
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            initialValue: ThemeController.instance.themeMode,
+            onSelected: (mode) async {
+              try {
+                await ThemeController.instance.setThemeMode(mode);
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Gagal menyimpan pilihan tema.')),
+                );
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: ThemeMode.light, child: Text('Mode Terang')),
+              PopupMenuItem(value: ThemeMode.dark, child: Text('Mode Gelap')),
+              PopupMenuItem(value: ThemeMode.system, child: Text('Ikuti Sistem')),
+            ],
+          ),
+          const SizedBox(width: 4),
           InkWell(
             onTap: onProfileTap,
             borderRadius: BorderRadius.circular(30),
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: 17,
-              backgroundColor: kPinkLight,
-              child: Icon(Icons.person_outline, color: kPinkDark),
+              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+              child: Icon(Icons.person_outline, color: Theme.of(context).colorScheme.primary),
             ),
           ),
         ],
@@ -548,13 +573,13 @@ class GreetingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Halo, User!',
           style: TextStyle(
-            color: kTextDark,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 27,
             fontWeight: FontWeight.bold,
           ),
@@ -562,7 +587,7 @@ class GreetingSection extends StatelessWidget {
         SizedBox(height: 6),
         Text(
           'Pantau siklus dan kondisi tubuhmu hari ini.',
-          style: TextStyle(color: kTextSoft, fontSize: 13),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
         ),
       ],
     );
@@ -593,7 +618,9 @@ class CycleStatusCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: kPink,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? AppColors.darkPrimaryContainer
+            : AppColors.primaryDark,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -684,10 +711,10 @@ class MainMenuSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Menu Utama',
           style: TextStyle(
-            color: kTextDark,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 17,
             fontWeight: FontWeight.bold,
           ),
@@ -778,7 +805,7 @@ class HomeMenuCard extends StatelessWidget {
     final lineHeight = MediaQuery.textScalerOf(context).scale(fontSize) * 1.25;
     final labelHeight = lineHeight * 3;
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -791,7 +818,7 @@ class HomeMenuCard extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: kBorder),
+            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -800,10 +827,10 @@ class HomeMenuCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: kPinkLight,
+                  color: Theme.of(context).colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: kPinkDark, size: 24),
+                child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 24),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -815,7 +842,7 @@ class HomeMenuCard extends StatelessWidget {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: kTextDark,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: fontSize,
                       height: 1.25,
                       fontWeight: FontWeight.w600,
@@ -881,20 +908,20 @@ class HomeCalendarSection extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Kalender Siklus',
                   style: TextStyle(
-                    color: kTextDark,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
                   ),
@@ -902,7 +929,7 @@ class HomeCalendarSection extends StatelessWidget {
               ),
               Text(
                 '${months[shown.month - 1]} ${shown.year}',
-                style: const TextStyle(color: kTextSoft, fontSize: 12),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
               ),
             ],
           ),
@@ -944,16 +971,16 @@ class HomeCalendarSection extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: highlighted
-                        ? kPink
+                        ? Theme.of(context).colorScheme.primary
                         : today
-                        ? kPinkLight
+                        ? Theme.of(context).colorScheme.secondaryContainer
                         : Colors.transparent,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
                     '$day',
                     style: TextStyle(
-                      color: highlighted ? Colors.white : kTextDark,
+                      color: highlighted ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurface,
                       fontSize: 11,
                       fontWeight: highlighted || today
                           ? FontWeight.bold
@@ -981,7 +1008,7 @@ class CalendarDay extends StatelessWidget {
       child: Center(
         child: Text(
           label,
-          style: const TextStyle(color: kTextSoft, fontSize: 10),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 10),
         ),
       ),
     );
@@ -1026,10 +1053,10 @@ class SummarySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Ringkasan',
           style: TextStyle(
-            color: kTextDark,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 17,
             fontWeight: FontWeight.bold,
           ),
@@ -1069,9 +1096,9 @@ class SimpleInfoBox extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1080,10 +1107,10 @@ class SimpleInfoBox extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: kPinkLight,
+              color: Theme.of(context).colorScheme.secondaryContainer,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(icon, color: kPinkDark),
+            child: Icon(icon, color: Theme.of(context).colorScheme.primary),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -1092,8 +1119,8 @@ class SimpleInfoBox extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: kTextDark,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1101,8 +1128,8 @@ class SimpleInfoBox extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   text,
-                  style: const TextStyle(
-                    color: kTextSoft,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 11,
                     height: 1.5,
                   ),
@@ -1140,11 +1167,11 @@ class ArtikelHomeSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Artikel',
                 style: TextStyle(
-                  color: kTextDark,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
                 ),
@@ -1152,9 +1179,9 @@ class ArtikelHomeSection extends StatelessWidget {
             ),
             TextButton(
               onPressed: () => openAllArticles(context),
-              child: const Text(
+              child: Text(
                 'Lihat Semua',
-                style: TextStyle(color: kPinkDark, fontSize: 11),
+                style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 11),
               ),
             ),
           ],
@@ -1188,7 +1215,7 @@ class ArtikelHomeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(13),
       child: InkWell(
         onTap: () => openArticle(context),
@@ -1197,7 +1224,7 @@ class ArtikelHomeCard extends StatelessWidget {
           width: double.infinity,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: kBorder),
+            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1216,10 +1243,10 @@ class ArtikelHomeCard extends StatelessWidget {
                     return Container(
                       height: 140,
                       width: double.infinity,
-                      color: kPinkLight,
-                      child: const Icon(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      child: Icon(
                         Icons.image_not_supported_outlined,
-                        color: kPinkDark,
+                        color: Theme.of(context).colorScheme.primary,
                         size: 35,
                       ),
                     );
@@ -1233,13 +1260,13 @@ class ArtikelHomeCard extends StatelessWidget {
                   children: [
                     Text(
                       artikelData.kategori,
-                      style: const TextStyle(color: kPinkDark, fontSize: 10),
+                      style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 10),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       artikelData.judul,
-                      style: const TextStyle(
-                        color: kTextDark,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1275,9 +1302,9 @@ class BottomNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 9, 8, 14),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: kBorder)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
       ),
       child: Row(
         children: [
@@ -1340,12 +1367,12 @@ class BottomNavItem extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: active ? kPinkDark : kTextSoft, size: 21),
+          Icon(icon, color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant, size: 21),
           const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              color: active ? kPinkDark : kTextSoft,
+              color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 10,
               fontWeight: active ? FontWeight.w600 : FontWeight.normal,
             ),
