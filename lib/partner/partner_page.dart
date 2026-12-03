@@ -30,7 +30,7 @@ class _PartnerPageState extends State<PartnerPage> {
 
   static const String ownPartnerCode = 'LC7284';
   static const String samplePartnerCode = 'LC5821';
-  static const String samplePartnerName = 'Sample Partner';
+  static const String samplePartnerName = 'Contoh Pasangan';
 
   static const Color pink = Color(0xFFD97E9E);
   static const Color pinkDark = Color(0xFFC85F87);
@@ -104,7 +104,7 @@ class _PartnerPageState extends State<PartnerPage> {
 
       setState(() {
         isLoading = false;
-        loadError = 'Unable to load partner settings.';
+        loadError = 'Tidak dapat memuat pengaturan pasangan.';
       });
     }
   }
@@ -118,7 +118,7 @@ class _PartnerPageState extends State<PartnerPage> {
     );
 
     if (!saved) {
-      throw StateError('Unable to save partner status.');
+      throw StateError('Tidak dapat menyimpan status pasangan.');
     }
   }
 
@@ -131,7 +131,7 @@ class _PartnerPageState extends State<PartnerPage> {
     final saved = await prefs.setBool(key, value);
 
     if (!saved) {
-      throw StateError('Unable to save setting.');
+      throw StateError('Tidak dapat menyimpan pengaturan.');
     }
   }
 
@@ -169,7 +169,7 @@ class _PartnerPageState extends State<PartnerPage> {
     );
 
     if (!hourSaved || !minuteSaved) {
-      throw StateError('Unable to save reminder time.');
+      throw StateError('Tidak dapat menyimpan waktu pengingat.');
     }
   }
 
@@ -226,7 +226,7 @@ class _PartnerPageState extends State<PartnerPage> {
       onPressed: () {
         Navigator.pop(dialogContext);
       },
-      child: const Text('Close'),
+      child: const Text('Tutup'),
     );
   }
 
@@ -264,7 +264,7 @@ class _PartnerPageState extends State<PartnerPage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Invite Your Partner'),
+              title: const Text('Undang Pasangan'),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -276,7 +276,7 @@ class _PartnerPageState extends State<PartnerPage> {
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Share this code with your partner.',
+                      'Bagikan kode ini kepada pasangan Anda.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
@@ -296,7 +296,7 @@ class _PartnerPageState extends State<PartnerPage> {
                         copied ? Icons.check : Icons.copy,
                       ),
                       label: Text(
-                        copied ? 'Copied!' : 'Copy Code',
+                        copied ? 'Tersalin!' : 'Salin Kode',
                       ),
                       onPressed: () async {
                         try {
@@ -313,15 +313,15 @@ class _PartnerPageState extends State<PartnerPage> {
                           });
                         } catch (_) {
                           _showPartnerMessage(
-                            'Unable to copy partner code.',
+                            'Tidak dapat menyalin kode pasangan.',
                           );
                         }
                       },
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Sample invitation code. Unique account '
-                      'codes require backend integration.',
+                      'Kode undangan contoh. Kode akun unik '
+                      'memerlukan integrasi backend.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -336,7 +336,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   onPressed: () {
                     Navigator.pop(dialogContext);
                   },
-                  child: const Text('Close'),
+                  child: const Text('Tutup'),
                 ),
               ],
             );
@@ -383,7 +383,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   ),
                   SizedBox(height: 12),
                   Text(
-                    'Enter Partner Code',
+                    'Masukkan Kode Pasangan',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: pinkDark,
@@ -398,7 +398,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Enter the code shared by your partner.',
+                      'Masukkan kode yang dibagikan oleh pasangan Anda.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
@@ -415,7 +415,7 @@ class _PartnerPageState extends State<PartnerPage> {
                       textCapitalization:
                           TextCapitalization.characters,
                       decoration: InputDecoration(
-                        hintText: 'Enter your partner code',
+                        hintText: 'Masukkan kode pasangan Anda',
                         errorText: errorText,
                         errorMaxLines: 3,
                         prefixIcon: const Icon(
@@ -446,7 +446,7 @@ class _PartnerPageState extends State<PartnerPage> {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Preview partner code: $samplePartnerCode',
+                      'Pratinjau kode pasangan: $samplePartnerCode',
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey,
@@ -462,7 +462,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   onPressed: () {
                     Navigator.pop(dialogContext);
                   },
-                  child: const Text('Cancel'),
+                  child: const Text('Batal'),
                 ),
                 ElevatedButton(
                   style: buttonStyle,
@@ -473,7 +473,7 @@ class _PartnerPageState extends State<PartnerPage> {
                     if (normalizedCode.isEmpty) {
                       setDialogState(() {
                         errorText =
-                            'Please enter a partner code.';
+                            'Silakan masukkan kode pasangan.';
                       });
                       return;
                     }
@@ -481,14 +481,14 @@ class _PartnerPageState extends State<PartnerPage> {
                     if (normalizedCode == ownPartnerCode) {
                       setDialogState(() {
                         errorText =
-                            'You cannot use your own code.';
+                            'Anda tidak dapat menggunakan kode milik sendiri.';
                       });
                       return;
                     }
 
                     if (normalizedCode != samplePartnerCode) {
                       setDialogState(() {
-                        errorText = 'Invalid partner code.';
+                        errorText = 'Kode pasangan tidak valid.';
                       });
                       return;
                     }
@@ -498,7 +498,7 @@ class _PartnerPageState extends State<PartnerPage> {
                       normalizedCode,
                     );
                   },
-                  child: const Text('Connect'),
+                  child: const Text('Hubungkan'),
                 ),
               ],
             );
@@ -544,7 +544,7 @@ class _PartnerPageState extends State<PartnerPage> {
       return true;
     } catch (_) {
       _showPartnerMessage(
-        'Unable to update connection.',
+        'Tidak dapat memperbarui koneksi.',
       );
 
       await _loadPartnerStatus();
@@ -566,7 +566,7 @@ class _PartnerPageState extends State<PartnerPage> {
 
     if (success) {
       _showPartnerMessage(
-        'Preview connection request sent.',
+        'Pratinjau: permintaan koneksi berhasil dikirim.',
       );
     }
   }
@@ -578,7 +578,7 @@ class _PartnerPageState extends State<PartnerPage> {
 
     if (success) {
       _showPartnerMessage(
-        'Preview partner connected successfully!',
+        'Pratinjau: pasangan berhasil terhubung!',
       );
     }
   }
@@ -588,7 +588,7 @@ class _PartnerPageState extends State<PartnerPage> {
 
     if (success) {
       _showPartnerMessage(
-        'Connection request cancelled.',
+        'Permintaan koneksi dibatalkan.',
       );
     }
   }
@@ -619,7 +619,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'Connection Pending',
+                    'Menunggu Konfirmasi Koneksi',
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
@@ -628,8 +628,8 @@ class _PartnerPageState extends State<PartnerPage> {
                   ),
                   SizedBox(height: 12),
                   Text(
-                    'Waiting for your partner to accept '
-                    'the connection request.',
+                    'Menunggu pasangan Anda menerima '
+                    'permintaan koneksi.',
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -646,7 +646,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   ),
                 ),
                 title: Text(samplePartnerName),
-                subtitle: Text('Pending approval - Preview'),
+                subtitle: Text('Menunggu persetujuan - Pratinjau'),
                 trailing: Icon(
                   Icons.schedule,
                   color: pinkDark,
@@ -659,7 +659,7 @@ class _PartnerPageState extends State<PartnerPage> {
               onPressed:
                   isBusy ? null : _approvePartnerRequest,
               child: const Text(
-                'Simulate Partner Approval',
+                'Simulasikan Persetujuan Pasangan',
               ),
             ),
             const SizedBox(height: 12),
@@ -667,12 +667,12 @@ class _PartnerPageState extends State<PartnerPage> {
               style: _partnerOutlineStyle(),
               onPressed:
                   isBusy ? null : _cancelPartnerRequest,
-              child: const Text('Cancel Request'),
+              child: const Text('Batalkan Permintaan'),
             ),
             const SizedBox(height: 20),
             const Text(
-              'Preview only. Real connection approval '
-              'requires backend integration.',
+              'Hanya pratinjau. Persetujuan koneksi sebenarnya '
+              'memerlukan integrasi backend.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,
@@ -694,7 +694,7 @@ class _PartnerPageState extends State<PartnerPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: pinkLight,
-        title: _dialogTitle('Incoming Partner Request'),
+        title: _dialogTitle('Permintaan Koneksi dari Pasangan'),
         content: const SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -718,13 +718,13 @@ class _PartnerPageState extends State<PartnerPage> {
               ),
               SizedBox(height: 12),
               Text(
-                'Would like to connect with you.',
+                'ingin terhubung dengan Anda.',
                 textAlign: TextAlign.center,
               ),
               SizedBox(height: 16),
               Text(
-                'Preview only. Accepting this request '
-                'does not share real personal data.',
+                'Hanya pratinjau. Menerima permintaan ini '
+                'tidak akan membagikan data pribadi yang sebenarnya.',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.grey,
@@ -739,7 +739,7 @@ class _PartnerPageState extends State<PartnerPage> {
               Navigator.pop(dialogContext, false);
             },
             child: const Text(
-              'Reject',
+              'Tolak',
               style: TextStyle(color: Colors.redAccent),
             ),
           ),
@@ -748,7 +748,7 @@ class _PartnerPageState extends State<PartnerPage> {
             onPressed: () {
               Navigator.pop(dialogContext, true);
             },
-            child: const Text('Accept'),
+            child: const Text('Terima'),
           ),
         ],
       ),
@@ -759,7 +759,7 @@ class _PartnerPageState extends State<PartnerPage> {
     if (accepted) {
       await _approvePartnerRequest();
     } else {
-      _showPartnerMessage('Preview request rejected.');
+      _showPartnerMessage('Pratinjau: permintaan ditolak.');
     }
   }
 
@@ -773,7 +773,7 @@ class _PartnerPageState extends State<PartnerPage> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: pinkLight,
         title: const Text(
-          'Cycle Insights',
+          'Informasi Siklus',
           style: TextStyle(
             color: pinkDark,
             fontWeight: FontWeight.bold,
@@ -785,7 +785,7 @@ class _PartnerPageState extends State<PartnerPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Current Cycle Phase',
+                'Fase Siklus Saat Ini',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: pinkDark,
@@ -793,13 +793,13 @@ class _PartnerPageState extends State<PartnerPage> {
               ),
               SizedBox(height: 8),
               Text(
-                'Follicular Phase',
+                'Fase Folikular',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              Text('Cycle Day 8'),
+              Text('Hari ke-8 Siklus'),
               SizedBox(height: 12),
               LinearProgressIndicator(
                 value: 0.286,
@@ -808,17 +808,17 @@ class _PartnerPageState extends State<PartnerPage> {
               ),
               SizedBox(height: 20),
               Text(
-                'Next Predicted Period',
+                'Perkiraan Menstruasi Berikutnya',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: pinkDark,
                 ),
               ),
               SizedBox(height: 8),
-              Text('In 21 days'),
+              Text('Dalam 21 hari'),
               SizedBox(height: 20),
               Text(
-                'How to Support Your Partner',
+                'Cara Mendukung Pasangan',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: pinkDark,
@@ -826,12 +826,12 @@ class _PartnerPageState extends State<PartnerPage> {
               ),
               SizedBox(height: 8),
               Text(
-                'Encourage healthy habits, communicate openly, '
-                'and spend quality time together.',
+                'Dukung kebiasaan sehat, jalin komunikasi terbuka, '
+                'dan luangkan waktu berkualitas bersama.',
               ),
               SizedBox(height: 16),
               Text(
-                'Preview only - sample cycle data.',
+                'Hanya pratinjau - data siklus contoh.',
                 style: TextStyle(
                   fontSize: 11,
                   color: Colors.grey,
@@ -849,7 +849,7 @@ class _PartnerPageState extends State<PartnerPage> {
             onPressed: () {
               Navigator.pop(dialogContext);
             },
-            child: const Text('Close'),
+            child: const Text('Tutup'),
           ),
         ],
       ),
@@ -866,7 +866,7 @@ class _PartnerPageState extends State<PartnerPage> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: pinkLight,
         title: const Text(
-          'Daily Support',
+          'Dukungan Harian',
           style: TextStyle(
             color: pinkDark,
             fontWeight: FontWeight.bold,
@@ -878,12 +878,12 @@ class _PartnerPageState extends State<PartnerPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Small actions make a big difference.',
+                'Hal-hal kecil dapat memberikan dampak besar.',
                 style: TextStyle(fontSize: 14),
               ),
               SizedBox(height: 20),
               Text(
-                '💗 Emotional Support',
+                '💗 Dukungan Emosional',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
@@ -891,12 +891,12 @@ class _PartnerPageState extends State<PartnerPage> {
                 ),
               ),
               SizedBox(height: 8),
-              Text('• Listen without judgment.'),
-              Text('• Respect your partner’s feelings.'),
-              Text('• Offer reassurance and comfort.'),
+              Text('• Dengarkan tanpa menghakimi.'),
+              Text('• Hargai perasaan pasangan Anda.'),
+              Text('• Berikan ketenangan dan kenyamanan.'),
               SizedBox(height: 20),
               Text(
-                '🌷 Physical Support',
+                '🌷 Dukungan Fisik',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
@@ -904,12 +904,12 @@ class _PartnerPageState extends State<PartnerPage> {
                 ),
               ),
               SizedBox(height: 8),
-              Text('• Encourage hydration and enough rest.'),
-              Text('• Offer a warm compress for cramps.'),
-              Text('• Help with daily activities.'),
+              Text('• Anjurkan untuk cukup minum dan beristirahat.'),
+              Text('• Tawarkan kompres hangat untuk meredakan kram.'),
+              Text('• Bantu dalam aktivitas sehari-hari.'),
               SizedBox(height: 20),
               Text(
-                '💬 Communication',
+                '💬 Komunikasi',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
@@ -917,9 +917,9 @@ class _PartnerPageState extends State<PartnerPage> {
                 ),
               ),
               SizedBox(height: 8),
-              Text('• Ask what your partner needs today.'),
-              Text('• Be patient and communicate kindly.'),
-              Text('• Respect personal space and boundaries.'),
+              Text('• Tanyakan apa yang dibutuhkan pasangan hari ini.'),
+              Text('• Bersabar dan berkomunikasilah dengan baik.'),
+              Text('• Hargai ruang pribadi dan batasan masing-masing.'),
             ],
           ),
         ),
@@ -932,7 +932,7 @@ class _PartnerPageState extends State<PartnerPage> {
             onPressed: () {
               Navigator.pop(dialogContext);
             },
-            child: const Text('Close'),
+            child: const Text('Tutup'),
           ),
         ],
       ),
@@ -971,7 +971,7 @@ class _PartnerPageState extends State<PartnerPage> {
           }
         } catch (_) {
           _showPartnerMessage(
-            'Unable to save setting.',
+            'Tidak dapat menyimpan pengaturan.',
           );
         }
       },
@@ -996,7 +996,7 @@ class _PartnerPageState extends State<PartnerPage> {
       ),
       icon: const Icon(Icons.access_time),
       label: Text(
-        'Reminder time: ${time.format(dialogContext)}',
+        'Waktu pengingat: ${time.format(dialogContext)}',
       ),
       onPressed: () async {
         final selected = await showTimePicker(
@@ -1028,10 +1028,10 @@ class _PartnerPageState extends State<PartnerPage> {
             setDialogState(() {});
           }
 
-          _showPartnerMessage('Reminder time saved.');
+          _showPartnerMessage('Waktu pengingat berhasil disimpan.');
         } catch (_) {
           _showPartnerMessage(
-            'Unable to save reminder time.',
+            'Tidak dapat menyimpan waktu pengingat.',
           );
         }
       },
@@ -1047,7 +1047,7 @@ class _PartnerPageState extends State<PartnerPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: pinkLight,
-        title: _dialogTitle('Partner Reminders'),
+        title: _dialogTitle('Pengingat untuk Pasangan'),
         content: StatefulBuilder(
           builder: (context, setDialogState) {
             return SingleChildScrollView(
@@ -1056,9 +1056,9 @@ class _PartnerPageState extends State<PartnerPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Stay connected and show your care.\n'
-                    'Preferences only - notifications '
-                    'are not scheduled yet.',
+                    'Tetap terhubung dan tunjukkan perhatian Anda.\n'
+                    'Hanya pengaturan preferensi - notifikasi '
+                    'belum dijadwalkan.',
                   ),
                   const SizedBox(height: 16),
 
@@ -1067,9 +1067,9 @@ class _PartnerPageState extends State<PartnerPage> {
                   _partnerSettingSwitch(
                     dialogContext: context,
                     setDialogState: setDialogState,
-                    title: 'Period Reminders',
+                    title: 'Pengingat Menstruasi',
                     subtitle:
-                        'Prepare for your partner’s upcoming period.',
+                        'Bersiaplah menghadapi menstruasi pasangan Anda.',
                     key: 'periodReminder',
                     value: periodReminder,
                     onChanged: (value) {
@@ -1095,9 +1095,9 @@ class _PartnerPageState extends State<PartnerPage> {
                   _partnerSettingSwitch(
                     dialogContext: context,
                     setDialogState: setDialogState,
-                    title: 'Daily Check-in',
+                    title: 'Kabar Harian',
                     subtitle:
-                        'Ask how your partner is feeling today.',
+                        'Tanyakan bagaimana perasaan pasangan Anda hari ini.',
                     key: 'dailyReminder',
                     value: dailyReminder,
                     onChanged: (value) {
@@ -1123,9 +1123,9 @@ class _PartnerPageState extends State<PartnerPage> {
                   _partnerSettingSwitch(
                     dialogContext: context,
                     setDialogState: setDialogState,
-                    title: 'Wellness Reminders',
+                    title: 'Pengingat Kesehatan',
                     subtitle:
-                        'Encourage hydration, rest, and self-care.',
+                        'Ingatkan untuk cukup minum, beristirahat, dan merawat diri.',
                     key: 'wellnessReminder',
                     value: wellnessReminder,
                     onChanged: (value) {
@@ -1164,7 +1164,7 @@ class _PartnerPageState extends State<PartnerPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: pinkLight,
-        title: _dialogTitle('Notification Settings'),
+        title: _dialogTitle('Pengaturan Notifikasi'),
         content: StatefulBuilder(
           builder: (context, setDialogState) {
             return SizedBox(
@@ -1185,9 +1185,9 @@ class _PartnerPageState extends State<PartnerPage> {
                     _partnerSettingSwitch(
                       dialogContext: context,
                       setDialogState: setDialogState,
-                      title: 'Notification Preference',
+                      title: 'Preferensi Notifikasi',
                       subtitle:
-                          'Choose whether to receive partner notifications.',
+                          'Pilih apakah Anda ingin menerima notifikasi dari pasangan.',
                       key: 'partnerNotifications',
                       value: notificationsEnabled,
                       onChanged: (value) {
@@ -1195,29 +1195,29 @@ class _PartnerPageState extends State<PartnerPage> {
                       },
                     ),
                     const Divider(),
-                    _sectionTitle('Reminder Schedule'),
+                    _sectionTitle('Jadwal Pengingat'),
                     const SizedBox(height: 12),
                     Text(
                       periodReminder
-                          ? 'Period: ${periodTime.format(context)}'
-                          : 'Period: Disabled',
+                          ? 'Menstruasi: ${periodTime.format(context)}'
+                          : 'Menstruasi: Nonaktif',
                     ),
                     const SizedBox(height: 8),
                     Text(
                       dailyReminder
-                          ? 'Daily: ${dailyTime.format(context)}'
-                          : 'Daily: Disabled',
+                          ? 'Harian: ${dailyTime.format(context)}'
+                          : 'Harian: Nonaktif',
                     ),
                     const SizedBox(height: 8),
                     Text(
                       wellnessReminder
-                          ? 'Wellness: ${wellnessTime.format(context)}'
-                          : 'Wellness: Disabled',
+                          ? 'Kesehatan: ${wellnessTime.format(context)}'
+                          : 'Kesehatan: Nonaktif',
                     ),
                     const SizedBox(height: 20),
                     _smallNote(
-                      'Preferences only. Automatic notification '
-                      'delivery is not active yet.',
+                      'Hanya pengaturan preferensi. Pengiriman notifikasi otomatis '
+                      'belum aktif.',
                     ),
                   ],
                 ),
@@ -1241,7 +1241,7 @@ class _PartnerPageState extends State<PartnerPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: pinkLight,
-        title: _dialogTitle('Privacy & Control'),
+        title: _dialogTitle('Privasi & Kontrol'),
         content: StatefulBuilder(
           builder: (context, setDialogState) {
             return SizedBox(
@@ -1260,22 +1260,22 @@ class _PartnerPageState extends State<PartnerPage> {
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Your body. Your data. Your choice.',
+                      'Tubuh Anda. Data Anda. Pilihan Anda.',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Choose which information you want '
-                      'to share with your partner.',
+                      'Pilih informasi yang ingin '
+                      'Anda bagikan kepada pasangan.',
                     ),
                     const SizedBox(height: 16),
                     _partnerSettingSwitch(
                       dialogContext: context,
                       setDialogState: setDialogState,
-                      title: 'Share Cycle Information',
-                      subtitle: 'Share cycle phase and cycle day.',
+                      title: 'Bagikan Informasi Siklus',
+                      subtitle: 'Bagikan fase dan hari siklus.',
                       key: 'partnerShareCycle',
                       value: shareCycle,
                       onChanged: (value) {
@@ -1286,8 +1286,8 @@ class _PartnerPageState extends State<PartnerPage> {
                     _partnerSettingSwitch(
                       dialogContext: context,
                       setDialogState: setDialogState,
-                      title: 'Share Period Prediction',
-                      subtitle: 'Share upcoming period estimates.',
+                      title: 'Bagikan Prediksi Menstruasi',
+                      subtitle: 'Bagikan perkiraan menstruasi berikutnya.',
                       key: 'partnerSharePeriod',
                       value: sharePeriod,
                       onChanged: (value) {
@@ -1298,8 +1298,8 @@ class _PartnerPageState extends State<PartnerPage> {
                     _partnerSettingSwitch(
                       dialogContext: context,
                       setDialogState: setDialogState,
-                      title: 'Share Symptoms',
-                      subtitle: 'Share recorded physical symptoms.',
+                      title: 'Bagikan Gejala',
+                      subtitle: 'Bagikan gejala fisik yang dicatat.',
                       key: 'partnerShareSymptoms',
                       value: shareSymptoms,
                       onChanged: (value) {
@@ -1310,8 +1310,8 @@ class _PartnerPageState extends State<PartnerPage> {
                     _partnerSettingSwitch(
                       dialogContext: context,
                       setDialogState: setDialogState,
-                      title: 'Share Mood',
-                      subtitle: 'Share daily emotional check-ins.',
+                      title: 'Bagikan Suasana Hati',
+                      subtitle: 'Bagikan catatan suasana hati harian.',
                       key: 'partnerShareMood',
                       value: shareMood,
                       onChanged: (value) {
@@ -1320,10 +1320,10 @@ class _PartnerPageState extends State<PartnerPage> {
                     ),
                     const SizedBox(height: 16),
                     _smallNote(
-                      'These preferences are stored locally. '
-                      'No real personal data is shared. '
-                      'Backend authorization is required '
-                      'to enforce these preferences.',
+                      'Preferensi ini disimpan secara lokal. '
+                      'Tidak ada data pribadi sebenarnya yang dibagikan. '
+                      'Otorisasi backend diperlukan '
+                      'untuk menerapkan preferensi ini.',
                     ),
                   ],
                 ),
@@ -1347,7 +1347,7 @@ class _PartnerPageState extends State<PartnerPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: pinkLight,
-        title: _dialogTitle('Partner Profile'),
+        title: _dialogTitle('Profil Pasangan'),
         content: const SizedBox(
           width: 350,
           child: SingleChildScrollView(
@@ -1373,7 +1373,7 @@ class _PartnerPageState extends State<PartnerPage> {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'Connected - Preview',
+                  'Terhubung - Pratinjau',
                   style: TextStyle(color: pinkDark),
                 ),
                 SizedBox(height: 20),
@@ -1383,15 +1383,15 @@ class _PartnerPageState extends State<PartnerPage> {
                     Icons.favorite,
                     color: pinkDark,
                   ),
-                  title: Text('Connection Status'),
-                  subtitle: Text('Connected - Preview'),
+                  title: Text('Status Koneksi'),
+                  subtitle: Text('Terhubung - Pratinjau'),
                 ),
                 ListTile(
                   leading: Icon(
                     Icons.key,
                     color: pinkDark,
                   ),
-                  title: Text('Sample Partner Code'),
+                  title: Text('Kode Pasangan Contoh'),
                   subtitle: Text(samplePartnerCode),
                 ),
                 ListTile(
@@ -1399,13 +1399,13 @@ class _PartnerPageState extends State<PartnerPage> {
                     Icons.lock_outline,
                     color: pinkDark,
                   ),
-                  title: Text('Data Sharing'),
-                  subtitle: Text('Requires partner consent.'),
+                  title: Text('Berbagi Data'),
+                  subtitle: Text('Memerlukan persetujuan pasangan.'),
                 ),
                 SizedBox(height: 12),
                 Text(
-                  'Sample profile. Real partner information '
-                  'will be loaded from the backend.',
+                  'Profil contoh. Informasi pasangan yang sebenarnya '
+                  'akan dimuat dari backend.',
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey,
@@ -1433,18 +1433,18 @@ class _PartnerPageState extends State<PartnerPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: pinkLight,
-        title: _dialogTitle('Disconnect Partner?'),
+        title: _dialogTitle('Putuskan Koneksi Pasangan?'),
         content: const Text(
-          'Are you sure you want to disconnect your partner? '
-          'Your local reminder and sharing preferences '
-          'will be disabled.',
+          'Apakah Anda yakin ingin memutuskan koneksi dengan pasangan? '
+          'Pengaturan pengingat dan berbagi data lokal Anda '
+          'akan dinonaktifkan.',
         ),
         actions: [
           TextButton(
             onPressed: () {
               Navigator.pop(dialogContext, false);
             },
-            child: const Text('Cancel'),
+            child: const Text('Batal'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1454,7 +1454,7 @@ class _PartnerPageState extends State<PartnerPage> {
             onPressed: () {
               Navigator.pop(dialogContext, true);
             },
-            child: const Text('Disconnect'),
+            child: const Text('Putuskan Koneksi'),
           ),
         ],
       ),
@@ -1536,11 +1536,11 @@ class _PartnerPageState extends State<PartnerPage> {
       });
 
       _showPartnerMessage(
-        'Partner disconnected successfully.',
+        'Koneksi dengan pasangan berhasil diputus.',
       );
     } catch (_) {
       _showPartnerMessage(
-        'Unable to disconnect partner.',
+        'Tidak dapat memutuskan koneksi dengan pasangan.',
       );
 
       await _loadPartnerStatus();
@@ -1604,7 +1604,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'Partner Connected!',
+                    'Pasangan Terhubung!',
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
@@ -1613,7 +1613,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   ),
                   SizedBox(height: 12),
                   Text(
-                    'Better together, every step of the way.',
+                    'Bersama lebih baik, di setiap langkah perjalanan.',
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -1623,7 +1623,7 @@ class _PartnerPageState extends State<PartnerPage> {
             const SizedBox(height: 24),
 
             const Text(
-              'Partner Dashboard',
+              'Dasbor Pasangan',
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
@@ -1636,24 +1636,24 @@ class _PartnerPageState extends State<PartnerPage> {
 
             _dashboardCard(
               Icons.calendar_month,
-              'Cycle Insights',
-              'Understand your partner’s cycle.',
+              'Informasi Siklus',
+              'Pahami siklus menstruasi pasangan Anda.',
               _showCycleInsights,
               trailingColor: pink,
             ),
 
             _dashboardCard(
               Icons.favorite_border,
-              'Daily Support',
-              'Support your partner every day.',
+              'Dukungan Harian',
+              'Dukung pasangan Anda setiap hari.',
               _showDailySupport,
               trailingColor: pink,
             ),
 
             _dashboardCard(
               Icons.notifications_none,
-              'Partner Reminders',
-              'Stay informed and connected.',
+              'Pengingat untuk Pasangan',
+              'Tetap terinformasi dan terhubung.',
               _showPartnerReminders,
             ),
 
@@ -1661,22 +1661,22 @@ class _PartnerPageState extends State<PartnerPage> {
 
             _dashboardCard(
               Icons.notifications_active_outlined,
-              'Notification Settings',
-              'Manage notification preferences.',
+              'Pengaturan Notifikasi',
+              'Kelola preferensi notifikasi.',
               _showNotificationSettings,
             ),
 
             _dashboardCard(
               Icons.shield_outlined,
-              'Privacy & Control',
-              'Manage your data sharing preferences.',
+              'Privasi & Kontrol',
+              'Kelola preferensi berbagi data Anda.',
               _showPrivacySettings,
             ),
 
             _dashboardCard(
               Icons.person_outline,
-              'Partner Profile',
-              'View your partner’s information.',
+              'Profil Pasangan',
+              'Lihat informasi pasangan Anda.',
               _showPartnerProfile,
             ),
 
@@ -1693,7 +1693,7 @@ class _PartnerPageState extends State<PartnerPage> {
               ),
               onPressed:
                   isBusy ? null : _confirmDisconnectPartner,
-              child: const Text('Disconnect Partner'),
+              child: const Text('Putuskan Koneksi Pasangan'),
             ),
           ],
         ),
@@ -1727,7 +1727,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   ),
                   SizedBox(height: 20),
                   Text(
-                    'Better Together',
+                    'Bersama Lebih Baik',
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
@@ -1736,7 +1736,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   ),
                   SizedBox(height: 12),
                   Text(
-                    'Understand each other, one cycle at a time.',
+                    'Saling memahami, selangkah demi selangkah dalam setiap siklus.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16),
                   ),
@@ -1747,7 +1747,7 @@ class _PartnerPageState extends State<PartnerPage> {
             const SizedBox(height: 24),
 
             const Text(
-              'Connect with your partner',
+              'Hubungkan dengan pasangan Anda',
               style: TextStyle(
                 fontSize: 21,
                 fontWeight: FontWeight.bold,
@@ -1757,7 +1757,7 @@ class _PartnerPageState extends State<PartnerPage> {
             const SizedBox(height: 8),
 
             const Text(
-              'Share your wellness journey with someone you trust.',
+              'Bagikan perjalanan kesehatan Anda dengan seseorang yang Anda percaya.',
             ),
 
             const SizedBox(height: 20),
@@ -1765,7 +1765,7 @@ class _PartnerPageState extends State<PartnerPage> {
             ElevatedButton.icon(
               onPressed: _showInvitePartner,
               icon: const Icon(Icons.person_add_alt_1),
-              label: const Text('Invite Partner'),
+              label: const Text('Undang Pasangan'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: pink,
                 foregroundColor: Colors.white,
@@ -1788,7 +1788,7 @@ class _PartnerPageState extends State<PartnerPage> {
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              child: const Text('Enter Partner Code'),
+              child: const Text('Masukkan Kode Pasangan'),
             ),
 
             // Additional incoming request preview
@@ -1798,7 +1798,7 @@ class _PartnerPageState extends State<PartnerPage> {
             OutlinedButton.icon(
               onPressed: _showIncomingRequest,
               icon: const Icon(Icons.mail_outline),
-              label: const Text('Preview Incoming Request'),
+              label: const Text('Pratinjau Permintaan Masuk'),
               style: _partnerOutlineStyle(),
             ),
 
@@ -1807,7 +1807,7 @@ class _PartnerPageState extends State<PartnerPage> {
             const SizedBox(height: 28),
 
             const Text(
-              'Why connect?',
+              'Mengapa perlu terhubung?',
               style: TextStyle(
                 fontSize: 21,
                 fontWeight: FontWeight.bold,
@@ -1818,14 +1818,14 @@ class _PartnerPageState extends State<PartnerPage> {
 
             _featureCard(
               Icons.calendar_month,
-              'Cycle Insights',
-              'Understand your partner’s menstrual cycle.',
+              'Informasi Siklus',
+              'Pahami siklus menstruasi pasangan Anda.',
             ),
 
             _featureCard(
               Icons.volunteer_activism,
-              'Daily Support',
-              'Learn how to support each other.',
+              'Dukungan Harian',
+              'Pelajari cara saling mendukung.',
             ),
 
             InkWell(
@@ -1833,15 +1833,15 @@ class _PartnerPageState extends State<PartnerPage> {
               borderRadius: BorderRadius.circular(16),
               child: _featureCard(
                 Icons.shield_outlined,
-                'Privacy & Control',
-                'Choose what information you want to share.',
+                'Privasi & Kontrol',
+                'Pilih informasi yang ingin Anda bagikan.',
               ),
             ),
 
             const SizedBox(height: 24),
 
             const Text(
-              'Your body. Your data. Your choice.',
+              'Tubuh Anda. Data Anda. Pilihan Anda.',
               textAlign: TextAlign.center,
               style: TextStyle(color: pinkDark),
             ),
@@ -1923,7 +1923,7 @@ class _PartnerPageState extends State<PartnerPage> {
             ),
             const SizedBox(height: 16),
             Text(
-              loadError ?? 'Something went wrong.',
+              loadError ?? 'Terjadi kesalahan.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -1937,7 +1937,7 @@ class _PartnerPageState extends State<PartnerPage> {
 
                 _loadPartnerStatus();
               },
-              child: const Text('Try Again'),
+              child: const Text('Coba Lagi'),
             ),
           ],
         ),
@@ -1954,7 +1954,7 @@ class _PartnerPageState extends State<PartnerPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF7FA),
       appBar: AppBar(
-        title: const Text('LunaCare Partner'),
+        title: const Text('LunaCare - Pasangan'),
         backgroundColor: Colors.white,
         foregroundColor: pinkDark,
         elevation: 0,
