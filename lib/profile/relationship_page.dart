@@ -1,9 +1,4 @@
-
 import 'package:flutter/material.dart';
-
-import 'theme/profile_colors.dart';
-import 'widgets/custom_button.dart';
-import 'widgets/onboarding_progress.dart';
 
 class RelationshipPage extends StatefulWidget {
   final ValueChanged<Map<String, String>> onContinue;
@@ -18,32 +13,35 @@ class RelationshipPage extends StatefulWidget {
 }
 
 class _RelationshipPageState extends State<RelationshipPage> {
+  ThemeData get _theme => Theme.of(context);
+  ColorScheme get _scheme => _theme.colorScheme;
+
   String? maritalStatus;
   String? relationshipStatus;
 
   final List<Map<String, dynamic>> maritalOptions = [
     {
-      'title': 'Single',
+      'title': 'Lajang',
       'subtitle': 'Belum pernah menikah',
       'icon': Icons.person_outline_rounded,
     },
     {
-      'title': 'Married',
+      'title': 'Menikah',
       'subtitle': 'Sudah menikah',
       'icon': Icons.favorite_outline_rounded,
     },
     {
-      'title': 'Divorced',
+      'title': 'Bercerai',
       'subtitle': 'Sudah bercerai',
       'icon': Icons.heart_broken_outlined,
     },
     {
-      'title': 'Widowed',
+      'title': 'Janda/Duda',
       'subtitle': 'Kehilangan pasangan',
       'icon': Icons.spa_outlined,
     },
     {
-      'title': 'Prefer not to say',
+      'title': 'Tidak ingin menjawab',
       'subtitle': 'Tidak ingin menjawab',
       'icon': Icons.more_horiz_rounded,
     },
@@ -51,22 +49,22 @@ class _RelationshipPageState extends State<RelationshipPage> {
 
   final List<Map<String, dynamic>> relationshipOptions = [
     {
-      'title': 'Single',
+      'title': 'Lajang',
       'subtitle': 'Tidak memiliki pasangan',
       'icon': Icons.person_outline_rounded,
     },
     {
-      'title': 'In a relationship',
+      'title': 'Sedang menjalin hubungan',
       'subtitle': 'Sedang memiliki pasangan',
       'icon': Icons.favorite_rounded,
     },
     {
-      'title': 'Engaged',
+      'title': 'Bertunangan',
       'subtitle': 'Sudah bertunangan',
       'icon': Icons.diamond_outlined,
     },
     {
-      'title': 'Prefer not to say',
+      'title': 'Tidak ingin menjawab',
       'subtitle': 'Tidak ingin menjawab',
       'icon': Icons.more_horiz_rounded,
     },
@@ -94,18 +92,18 @@ class _RelationshipPageState extends State<RelationshipPage> {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.bold,
-            color: ProfileColors.textDark,
+            color: _scheme.onSurface,
           ),
         ),
         const SizedBox(height: 5),
         Text(
           description,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
-            color: ProfileColors.textSoft,
+            color: _scheme.onSurfaceVariant,
             height: 1.5,
           ),
         ),
@@ -129,13 +127,13 @@ class _RelationshipPageState extends State<RelationshipPage> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: selected
-              ? ProfileColors.primaryLight
-              : Colors.white,
+              ? _scheme.primaryContainer
+              : _scheme.surface,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(
             color: selected
-                ? ProfileColors.primary
-                : ProfileColors.border,
+                ? _scheme.primary
+                : _scheme.outlineVariant,
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -146,13 +144,15 @@ class _RelationshipPageState extends State<RelationshipPage> {
               height: 43,
               decoration: BoxDecoration(
                 color: selected
-                    ? Colors.white
-                    : ProfileColors.surfacePink,
+                    ? _scheme.surface
+                    : _scheme.primaryContainer,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 icon,
-                color: ProfileColors.primaryDark,
+                color: selected
+                    ? _scheme.primary
+                    : _scheme.onPrimaryContainer,
                 size: 22,
               ),
             ),
@@ -163,18 +163,22 @@ class _RelationshipPageState extends State<RelationshipPage> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: ProfileColors.textDark,
+                      color: selected
+                          ? _scheme.onPrimaryContainer
+                          : _scheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: ProfileColors.textSoft,
+                      color: selected
+                          ? _scheme.onPrimaryContainer
+                          : _scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -185,8 +189,8 @@ class _RelationshipPageState extends State<RelationshipPage> {
                   ? Icons.check_circle_rounded
                   : Icons.circle_outlined,
               color: selected
-                  ? ProfileColors.primary
-                  : ProfileColors.border,
+                  ? _scheme.onPrimaryContainer
+                  : _scheme.onSurfaceVariant,
               size: 21,
             ),
           ],
@@ -215,10 +219,51 @@ class _RelationshipPageState extends State<RelationshipPage> {
     );
   }
 
+  Widget _buildProgress() {
+    const currentStep = 2;
+    const totalSteps = 5;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Langkah $currentStep dari $totalSteps',
+              style: TextStyle(
+                color: _scheme.onSurfaceVariant,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              '${((currentStep / totalSteps) * 100).round()}%',
+              style: TextStyle(
+                color: _scheme.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: LinearProgressIndicator(
+            value: currentStep / totalSteps,
+            minHeight: 7,
+            backgroundColor: _scheme.primaryContainer,
+            color: _scheme.primary,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ProfileColors.background,
+      backgroundColor: _theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -233,47 +278,44 @@ class _RelationshipPageState extends State<RelationshipPage> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios_new_rounded,
-                      color: ProfileColors.textDark,
+                      color: _scheme.onSurface,
                     ),
                   ),
 
                   const SizedBox(height: 20),
 
-                  const OnboardingProgress(
-                    currentStep: 2,
-                    totalSteps: 5,
-                  ),
+                  _buildProgress(),
 
                   const SizedBox(height: 35),
 
-                  const Text(
-                    'Your relationship journey',
+                  Text(
+                    'Perjalanan hubunganmu',
                     style: TextStyle(
                       fontSize: 27,
                       fontWeight: FontWeight.bold,
-                      color: ProfileColors.textDark,
+                      color: _scheme.onSurface,
                     ),
                   ),
 
                   const SizedBox(height: 10),
 
-                  const Text(
-                    'We would like to understand your relationship '
-                    'background to personalize your experience.',
+                  Text(
+                    'Kami ingin memahami latar belakang hubunganmu '
+                    'agar dapat menyesuaikan pengalaman LunaCare untukmu.',
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.6,
-                      color: ProfileColors.textSoft,
+                      color: _scheme.onSurfaceVariant,
                     ),
                   ),
 
                   const SizedBox(height: 30),
 
                   buildSectionTitle(
-                    'Marital Status',
-                    'What is your current marital status?',
+                    'Status Pernikahan',
+                    'Bagaimana status pernikahanmu saat ini?',
                   ),
 
                   const SizedBox(height: 16),
@@ -290,13 +332,13 @@ class _RelationshipPageState extends State<RelationshipPage> {
 
                   const SizedBox(height: 25),
 
-                  const Divider(color: ProfileColors.border),
+                  Divider(color: _scheme.outlineVariant),
 
                   const SizedBox(height: 25),
 
                   buildSectionTitle(
-                    'Relationship Status',
-                    'Are you currently in a relationship?',
+                    'Status Hubungan',
+                    'Apakah saat ini kamu sedang menjalin hubungan?',
                   ),
 
                   const SizedBox(height: 16),
@@ -316,27 +358,27 @@ class _RelationshipPageState extends State<RelationshipPage> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: ProfileColors.primaryLight,
+                      color: _scheme.primaryContainer,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
                           Icons.lock_outline_rounded,
-                          color: ProfileColors.primaryDark,
+                          color: _scheme.onPrimaryContainer,
                           size: 20,
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Your answers are private and will '
-                            'only be used to personalize your '
-                            'LunaCare experience.',
+                            'Jawabanmu bersifat pribadi dan hanya '
+                            'akan digunakan untuk menyesuaikan '
+                            'pengalaman LunaCare milikmu.',
                             style: TextStyle(
                               fontSize: 12,
                               height: 1.5,
-                              color: ProfileColors.textMedium,
+                              color: _scheme.onPrimaryContainer,
                             ),
                           ),
                         ),
@@ -346,11 +388,28 @@ class _RelationshipPageState extends State<RelationshipPage> {
 
                   const SizedBox(height: 30),
 
-                  CustomButton(
-                    text: 'Continue',
-                    icon: Icons.arrow_forward_rounded,
+                  SizedBox(
+                    width: double.infinity,
                     height: 54,
-                    onPressed: continuePage,
+                    child: FilledButton.icon(
+                      onPressed: continuePage,
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                      label: const Text(
+                        'Lanjutkan',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _scheme.primary,
+                        foregroundColor: _scheme.onPrimary,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: 20),

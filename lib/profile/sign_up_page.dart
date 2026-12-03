@@ -1,9 +1,4 @@
-
 import 'package:flutter/material.dart';
-
-import 'theme/profile_colors.dart';
-import 'widgets/custom_text_field.dart';
-import 'widgets/custom_button.dart';
 
 class SignUpPage extends StatefulWidget {
   final ValueChanged<Map<String, String>> onContinue;
@@ -30,6 +25,9 @@ class _SignUpPageState extends State<SignUpPage> {
   bool _showConfirmPassword = false;
   bool _agreeToPrivacy = false;
 
+  ThemeData get _theme => Theme.of(context);
+  ColorScheme get _scheme => _theme.colorScheme;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -52,16 +50,88 @@ class _SignUpPageState extends State<SignUpPage> {
       return;
     }
 
+    FocusScope.of(context).unfocus();
+
     widget.onContinue({
-  'email': _emailController.text.trim(),
-  'password': _passwordController.text,
-});
+      'email': _emailController.text.trim(),
+      'password': _passwordController.text,
+    });
+  }
+
+  // Input mengikuti ColorScheme global (Light dan Dark Mode).
+  Widget _buildField({
+    required String label,
+    required String hint,
+    required IconData prefixIcon,
+    required TextEditingController controller,
+    TextInputType keyboardType = TextInputType.text,
+    TextInputAction textInputAction = TextInputAction.next,
+    bool obscureText = false,
+    Widget? suffixIcon,
+    String? Function(String?)? validator,
+    ValueChanged<String>? onFieldSubmitted,
+  }) {
+    OutlineInputBorder inputBorder(Color color, [double width = 1]) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: _scheme.onSurface,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 9),
+        TextFormField(
+          controller: controller,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          obscureText: obscureText,
+          validator: validator,
+          onFieldSubmitted: onFieldSubmitted,
+          autocorrect: false,
+          enableSuggestions: false,
+          cursorColor: _scheme.primary,
+          style: TextStyle(color: _scheme.onSurface, fontSize: 14),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(
+              color: _scheme.onSurfaceVariant,
+              fontSize: 13,
+            ),
+            prefixIcon: Icon(prefixIcon, color: _scheme.primary, size: 22),
+            suffixIcon: suffixIcon,
+            filled: true,
+            fillColor: _scheme.surface,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 17,
+            ),
+            border: inputBorder(_scheme.outlineVariant),
+            enabledBorder: inputBorder(_scheme.outlineVariant),
+            focusedBorder: inputBorder(_scheme.primary, 1.5),
+            errorBorder: inputBorder(_scheme.error),
+            focusedErrorBorder: inputBorder(_scheme.error, 1.5),
+            errorStyle: TextStyle(color: _scheme.error, fontSize: 11),
+            errorMaxLines: 2,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ProfileColors.background,
+      backgroundColor: _theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -73,49 +143,59 @@ class _SignUpPageState extends State<SignUpPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // BACK BUTTON
+                    // TOMBOL KEMBALI
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.arrow_back_ios_new_rounded,
-                        color: ProfileColors.textDark,
+                        color: _scheme.onSurface,
                       ),
                     ),
 
                     const SizedBox(height: 25),
 
                     // LOGO
-                    const Center(
-                      child: Icon(
-                        Icons.spa_rounded,
-                        color: ProfileColors.primary,
-                        size: 48,
+                    Center(
+                      child: Container(
+                        width: 92,
+                        height: 92,
+                        decoration: BoxDecoration(
+                          color: _scheme.primaryContainer,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: _scheme.outlineVariant),
+                        ),
+                        child: Icon(
+                          Icons.nightlight_round,
+                          color: _scheme.onPrimaryContainer,
+                          size: 55,
+                        ),
                       ),
                     ),
 
                     const SizedBox(height: 15),
 
-                    const Center(
+                    Center(
                       child: Text(
-                        'Create Your Account',
+                        'Buat Akun Kamu',
                         style: TextStyle(
                           fontSize: 27,
                           fontWeight: FontWeight.bold,
-                          color: ProfileColors.textDark,
+                          color: _scheme.onSurface,
                         ),
                       ),
                     ),
 
                     const SizedBox(height: 10),
 
-                    const Center(
+                    Center(
                       child: Text(
-                        'Join LunaCare and start your personal wellness journey.',
+                        'Bergabunglah dengan LunaCare dan mulai '
+                        'perjalanan kesehatan pribadimu.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.6,
-                          color: ProfileColors.textSoft,
+                          color: _scheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -123,9 +203,9 @@ class _SignUpPageState extends State<SignUpPage> {
                     const SizedBox(height: 35),
 
                     // EMAIL
-                    CustomTextField(
-                      label: 'Email Address',
-                      hint: 'Enter your email address',
+                    _buildField(
+                      label: 'Alamat Email',
+                      hint: 'Masukkan alamat email',
                       prefixIcon: Icons.email_outlined,
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -149,13 +229,16 @@ class _SignUpPageState extends State<SignUpPage> {
                     const SizedBox(height: 22),
 
                     // PASSWORD
-                    CustomTextField(
-                      label: 'Password',
-                      hint: 'Create your password',
+                    _buildField(
+                      label: 'Kata Sandi',
+                      hint: 'Buat kata sandi',
                       prefixIcon: Icons.lock_outline,
                       controller: _passwordController,
                       obscureText: !_showPassword,
                       suffixIcon: IconButton(
+                        tooltip: _showPassword
+                            ? 'Sembunyikan kata sandi'
+                            : 'Tampilkan kata sandi',
                         onPressed: () {
                           setState(() {
                             _showPassword = !_showPassword;
@@ -165,16 +248,16 @@ class _SignUpPageState extends State<SignUpPage> {
                           _showPassword
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: ProfileColors.textSoft,
+                          color: _scheme.onSurfaceVariant,
                         ),
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Password wajib diisi';
+                          return 'Kata sandi wajib diisi';
                         }
 
                         if (value.length < 8) {
-                          return 'Password minimal 8 karakter';
+                          return 'Kata sandi minimal 8 karakter';
                         }
 
                         return null;
@@ -183,14 +266,19 @@ class _SignUpPageState extends State<SignUpPage> {
 
                     const SizedBox(height: 22),
 
-                    // CONFIRM PASSWORD
-                    CustomTextField(
-                      label: 'Confirm Password',
-                      hint: 'Re-enter your password',
+                    // KONFIRMASI PASSWORD
+                    _buildField(
+                      label: 'Konfirmasi Kata Sandi',
+                      hint: 'Masukkan kembali kata sandi',
                       prefixIcon: Icons.lock_outline,
                       controller: _confirmPasswordController,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _continueRegistration(),
                       obscureText: !_showConfirmPassword,
                       suffixIcon: IconButton(
+                        tooltip: _showConfirmPassword
+                            ? 'Sembunyikan konfirmasi kata sandi'
+                            : 'Tampilkan konfirmasi kata sandi',
                         onPressed: () {
                           setState(() {
                             _showConfirmPassword =
@@ -201,16 +289,16 @@ class _SignUpPageState extends State<SignUpPage> {
                           _showConfirmPassword
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: ProfileColors.textSoft,
+                          color: _scheme.onSurfaceVariant,
                         ),
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Konfirmasi password wajib diisi';
+                          return 'Konfirmasi kata sandi wajib diisi';
                         }
 
                         if (value != _passwordController.text) {
-                          return 'Password tidak sama';
+                          return 'Kata sandi tidak sama';
                         }
 
                         return null;
@@ -219,29 +307,31 @@ class _SignUpPageState extends State<SignUpPage> {
 
                     const SizedBox(height: 22),
 
-                    // PRIVACY AGREEMENT
+                    // PERSETUJUAN PRIVASI
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Checkbox(
                           value: _agreeToPrivacy,
-                          activeColor: ProfileColors.primary,
+                          activeColor: _scheme.primary,
+                          checkColor: _scheme.onPrimary,
+                          side: BorderSide(color: _scheme.outline),
                           onChanged: (value) {
                             setState(() {
                               _agreeToPrivacy = value ?? false;
                             });
                           },
                         ),
-                        const Expanded(
+                        Expanded(
                           child: Padding(
-                            padding: EdgeInsets.only(top: 12),
+                            padding: const EdgeInsets.only(top: 12),
                             child: Text(
-                              'I agree to the Terms of Service and '
-                              'Privacy Policy of LunaCare.',
+                              'Saya menyetujui Ketentuan Layanan dan '
+                              'Kebijakan Privasi LunaCare.',
                               style: TextStyle(
                                 fontSize: 12,
                                 height: 1.5,
-                                color: ProfileColors.textMedium,
+                                color: _scheme.onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -251,34 +341,60 @@ class _SignUpPageState extends State<SignUpPage> {
 
                     const SizedBox(height: 25),
 
-                    // CONTINUE BUTTON
-                    CustomButton(
-                      text: 'Continue',
-                      icon: Icons.arrow_forward_rounded,
+                    // TOMBOL LANJUTKAN
+                    SizedBox(
+                      width: double.infinity,
                       height: 54,
-                      onPressed: _continueRegistration,
+                      child: FilledButton(
+                        onPressed: _continueRegistration,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _scheme.primary,
+                          foregroundColor: _scheme.onPrimary,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Lanjutkan',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            SizedBox(width: 10),
+                            Icon(Icons.arrow_forward_rounded, size: 20),
+                          ],
+                        ),
+                      ),
                     ),
 
                     const SizedBox(height: 25),
 
-                    // SIGN IN
+                    // MASUK
                     Center(
                       child: Wrap(
                         alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Text(
-                            'Already have an account? ',
+                          Text(
+                            'Sudah punya akun? ',
                             style: TextStyle(
-                              color: ProfileColors.textSoft,
+                              color: _scheme.onSurfaceVariant,
                               fontSize: 13,
                             ),
                           ),
-                          GestureDetector(
-                            onTap: widget.onSignIn,
+                          TextButton(
+                            onPressed: widget.onSignIn,
+                            style: TextButton.styleFrom(
+                              foregroundColor: _scheme.primary,
+                            ),
                             child: const Text(
-                              'Sign In',
+                              'Masuk',
                               style: TextStyle(
-                                color: ProfileColors.primaryDark,
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                               ),

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "308852120605",
+    "project_id": "lunacare-58f79",
+    "storage_bucket": "lunacare-58f79.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:308852120605:android:dd065e68c09ab6c8b6faf4",
+        "android_client_info": {
+          "package_name": "com.example.lunacare"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtr6Ijq5brEpeSwIXIG5w9V-SlPMrjFl0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

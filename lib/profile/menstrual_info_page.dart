@@ -1,10 +1,4 @@
-
 import 'package:flutter/material.dart';
-
-import 'theme/profile_colors.dart';
-import 'widgets/custom_button.dart';
-import 'widgets/custom_text_field.dart';
-import 'widgets/onboarding_progress.dart';
 
 class MenstrualInfoPage extends StatefulWidget {
   final ValueChanged<Map<String, String>> onContinue;
@@ -20,6 +14,9 @@ class MenstrualInfoPage extends StatefulWidget {
 }
 
 class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
+  ThemeData get _theme => Theme.of(context);
+  ColorScheme get _scheme => _theme.colorScheme;
+
   final _formKey = GlobalKey<FormState>();
 
   final _lastPeriodController = TextEditingController();
@@ -31,10 +28,10 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
   String? cycleRegularity;
 
   final List<String> regularityOptions = [
-    'Regular',
-    'Sometimes irregular',
-    'Irregular',
-    'Not sure',
+    'Teratur',
+    'Terkadang tidak teratur',
+    'Tidak teratur',
+    'Tidak yakin',
   ];
 
   @override
@@ -74,22 +71,9 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
       helpText: 'Tanggal hari pertama menstruasi terakhir',
       cancelText: 'Batal',
       confirmText: 'Pilih',
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: ProfileColors.primary,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: ProfileColors.textDark,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         lastPeriodDate = picked;
         _lastPeriodController.text = formatDate(picked);
@@ -127,13 +111,13 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
         ),
         decoration: BoxDecoration(
           color: selected
-              ? ProfileColors.primaryLight
-              : Colors.white,
+              ? _scheme.primaryContainer
+              : _scheme.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected
-                ? ProfileColors.primary
-                : ProfileColors.border,
+                ? _scheme.primary
+                : _scheme.outlineVariant,
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -142,9 +126,9 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
             Expanded(
               child: Text(
                 option,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: ProfileColors.textDark,
+                  color: selected ? _scheme.onPrimaryContainer : _scheme.onSurface,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -154,8 +138,8 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
                   ? Icons.check_circle_rounded
                   : Icons.circle_outlined,
               color: selected
-                  ? ProfileColors.primary
-                  : ProfileColors.textSoft,
+                  ? _scheme.primary
+                  : _scheme.onSurfaceVariant,
               size: 20,
             ),
           ],
@@ -164,10 +148,120 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
     );
   }
 
+  // Local themed widgets preserve the onboarding layout until the shared
+  // profile widgets have been migrated to the global theme.
+  Widget _buildProgress() {
+    const currentStep = 4;
+    const totalSteps = 5;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Langkah $currentStep dari $totalSteps',
+              style: TextStyle(
+                color: _scheme.onSurfaceVariant,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              '${((currentStep / totalSteps) * 100).round()}%',
+              style: TextStyle(
+                color: _scheme.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: LinearProgressIndicator(
+            value: currentStep / totalSteps,
+            minHeight: 7,
+            backgroundColor: _scheme.primaryContainer,
+            color: _scheme.primary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildField({
+    required String label,
+    required String hint,
+    required TextEditingController controller,
+    IconData? prefixIcon,
+    Widget? suffixIcon,
+    TextInputType keyboardType = TextInputType.text,
+    String? Function(String?)? validator,
+    int maxLines = 1,
+    bool readOnly = false,
+    VoidCallback? onTap,
+  }) {
+    OutlineInputBorder fieldBorder(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: _scheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 9),
+        TextFormField(
+          controller: controller,
+          keyboardType: keyboardType,
+          validator: validator,
+          maxLines: maxLines,
+          readOnly: readOnly,
+          onTap: onTap,
+          cursorColor: _scheme.primary,
+          style: TextStyle(fontSize: 14, color: _scheme.onSurface),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(
+              color: _scheme.onSurfaceVariant,
+              fontSize: 13,
+            ),
+            prefixIcon: prefixIcon == null
+                ? null
+                : Icon(prefixIcon, color: _scheme.primary, size: 20),
+            suffixIcon: suffixIcon,
+            filled: true,
+            fillColor: _scheme.surface,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            border: fieldBorder(_scheme.outlineVariant),
+            enabledBorder: fieldBorder(_scheme.outlineVariant),
+            focusedBorder: fieldBorder(_scheme.primary, width: 1.5),
+            errorBorder: fieldBorder(_scheme.error),
+            focusedErrorBorder: fieldBorder(_scheme.error, width: 1.5),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ProfileColors.background,
+      backgroundColor: _theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -184,51 +278,48 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.arrow_back_ios_new_rounded,
-                        color: ProfileColors.textDark,
+                        color: _scheme.onSurface,
                       ),
                     ),
 
                     const SizedBox(height: 20),
 
-                    const OnboardingProgress(
-                      currentStep: 4,
-                      totalSteps: 5,
-                    ),
+                    _buildProgress(),
 
                     const SizedBox(height: 35),
 
-                    const Text(
-                      'Let’s understand your cycle',
+                    Text(
+                      'Mari kenali siklus menstruasimu',
                       style: TextStyle(
                         fontSize: 27,
                         fontWeight: FontWeight.bold,
-                        color: ProfileColors.textDark,
+                        color: _scheme.onSurface,
                       ),
                     ),
 
                     const SizedBox(height: 10),
 
-                    const Text(
-                      'Tell us about your menstrual cycle '
-                      'to complete your LunaCare health profile.',
+                    Text(
+                      'Ceritakan tentang siklus menstruasimu '
+                      'untuk melengkapi profil kesehatan LunaCare.',
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.6,
-                        color: ProfileColors.textSoft,
+                        color: _scheme.onSurfaceVariant,
                       ),
                     ),
 
                     const SizedBox(height: 30),
 
-                    CustomTextField(
-                      label: 'Last Menstrual Period',
-                      hint: 'Select the first day of your last period',
+                    _buildField(
+                      label: 'Menstruasi Terakhir',
+                      hint: 'Pilih hari pertama menstruasi terakhir',
                       prefixIcon: Icons.calendar_month_outlined,
-                      suffixIcon: const Icon(
+                      suffixIcon: Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        color: ProfileColors.textSoft,
+                        color: _scheme.onSurfaceVariant,
                       ),
                       controller: _lastPeriodController,
                       readOnly: true,
@@ -243,9 +334,9 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
 
                     const SizedBox(height: 22),
 
-                    CustomTextField(
-                      label: 'Average Cycle Length (days)',
-                      hint: 'Example: 28',
+                    _buildField(
+                      label: 'Rata-rata Panjang Siklus (hari)',
+                      hint: 'Contoh: 28',
                       prefixIcon: Icons.autorenew_rounded,
                       controller: _cycleLengthController,
                       keyboardType: TextInputType.number,
@@ -263,9 +354,9 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
 
                     const SizedBox(height: 22),
 
-                    CustomTextField(
-                      label: 'Period Duration (days)',
-                      hint: 'Example: 5',
+                    _buildField(
+                      label: 'Durasi Menstruasi (hari)',
+                      hint: 'Contoh: 5',
                       prefixIcon: Icons.water_drop_outlined,
                       controller: _periodDurationController,
                       keyboardType: TextInputType.number,
@@ -283,22 +374,23 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
 
                     const SizedBox(height: 28),
 
-                    const Text(
-                      'How regular is your cycle?',
+                    Text(
+                      'Seberapa teratur siklus menstruasimu?',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: ProfileColors.textDark,
+                        color: _scheme.onSurface,
                       ),
                     ),
 
                     const SizedBox(height: 7),
 
-                    const Text(
-                      'Choose the option that best describes your cycle.',
+                    Text(
+                      'Pilih jawaban yang paling menggambarkan '
+                      'siklus menstruasimu.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: ProfileColors.textSoft,
+                        color: _scheme.onSurfaceVariant,
                       ),
                     ),
 
@@ -313,9 +405,9 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
 
                     const SizedBox(height: 20),
 
-                    CustomTextField(
-                      label: 'Additional Notes (Optional)',
-                      hint: 'Write anything you want us to know...',
+                    _buildField(
+                      label: 'Catatan Tambahan (Opsional)',
+                      hint: 'Tuliskan informasi tambahan di sini...',
                       prefixIcon: Icons.edit_note_rounded,
                       controller: _notesController,
                       maxLines: 3,
@@ -326,27 +418,28 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
                     Container(
                       padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(
-                        color: ProfileColors.primaryLight,
+                        color: _scheme.primaryContainer,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Row(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
                             Icons.lock_outline_rounded,
-                            color: ProfileColors.primaryDark,
+                            color: _scheme.onPrimaryContainer,
                             size: 21,
                           ),
-                          SizedBox(width: 11),
+                          const SizedBox(width: 11),
                           Expanded(
                             child: Text(
-                              'Your menstrual information is private. '
-                              'It will only be used to personalize '
-                              'your LunaCare experience.',
+                              'Informasi menstruasimu bersifat pribadi. '
+                              'Data ini hanya akan digunakan untuk '
+                              'menyesuaikan pengalamanmu menggunakan '
+                              'LunaCare.',
                               style: TextStyle(
                                 fontSize: 12,
                                 height: 1.6,
-                                color: ProfileColors.textMedium,
+                                color: _scheme.onPrimaryContainer,
                               ),
                             ),
                           ),
@@ -356,11 +449,25 @@ class _MenstrualInfoPageState extends State<MenstrualInfoPage> {
 
                     const SizedBox(height: 30),
 
-                    CustomButton(
-                      text: 'Continue',
-                      icon: Icons.arrow_forward_rounded,
+                    SizedBox(
+                      width: double.infinity,
                       height: 54,
-                      onPressed: continuePage,
+                      child: FilledButton.icon(
+                        onPressed: continuePage,
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                        label: const Text(
+                          'Lanjutkan',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _scheme.primary,
+                          foregroundColor: _scheme.onPrimary,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
                     ),
 
                     const SizedBox(height: 20),

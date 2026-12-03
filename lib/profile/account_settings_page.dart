@@ -1,9 +1,6 @@
 
 import 'package:flutter/material.dart';
 
-import 'theme/profile_colors.dart';
-import 'widgets/custom_button.dart';
-
 class AccountSettingsPage extends StatelessWidget {
   final String email;
   final VoidCallback onLogout;
@@ -14,28 +11,55 @@ class AccountSettingsPage extends StatelessWidget {
     required this.onLogout,
   });
 
+  // ======================================================
+  // KONFIRMASI LOGOUT
+  // ======================================================
+
   void _confirmLogout(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+
         return AlertDialog(
-          title: const Text('Log Out'),
-          content: const Text(
-            'Are you sure you want to log out of your account?',
+          backgroundColor: scheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: Text(
+            'Keluar Akun',
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            'Apakah kamu yakin ingin keluar dari akun ini?',
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(
+                'Batal',
+                style: TextStyle(
+                  color: scheme.primary,
+                ),
+              ),
             ),
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
                 onLogout();
               },
-              child: const Text(
-                'Log Out',
-                style: TextStyle(color: Colors.red),
+              child: Text(
+                'Keluar',
+                style: TextStyle(
+                  color: scheme.error,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -44,127 +68,241 @@ class AccountSettingsPage extends StatelessWidget {
     );
   }
 
+  // ======================================================
+  // BUILD HALAMAN
+  // ======================================================
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: ProfileColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
+
       appBar: AppBar(
-        title: const Text('Account Settings'),
+        title: const Text(
+          'Pengaturan Akun',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         centerTitle: true,
-        backgroundColor: ProfileColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: scheme.onSurface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Account Information',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
 
-            const SizedBox(height: 16),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
 
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+              // ==========================================
+              // INFORMASI AKUN
+              // ==========================================
+
+              Text(
+                'Informasi Akun',
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Email Address',
-                    style: TextStyle(color: Colors.grey),
+
+              const SizedBox(height: 16),
+
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: scheme.outlineVariant,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    email.isEmpty ? '-' : email,
-                    style: const TextStyle(
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Alamat Email',
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    Text(
+                      email.isEmpty ? '-' : email,
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 28),
+
+              // ==========================================
+              // PREFERENSI
+              // ==========================================
+
+              Text(
+                'Preferensi',
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // NOTIFIKASI
+
+              _settingsTile(
+                context: context,
+                icon: Icons.notifications_outlined,
+                title: 'Notifikasi',
+                subtitle: 'Atur preferensi pemberitahuan',
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Pengaturan notifikasi akan segera tersedia',
+                      ),
+                    ),
+                  );
+                },
+              ),
+
+              // PRIVASI
+
+              _settingsTile(
+                context: context,
+                icon: Icons.lock_outline,
+                title: 'Privasi',
+                subtitle: 'Kelola informasi pribadi kamu',
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Pengaturan privasi akan segera tersedia',
+                      ),
+                    ),
+                  );
+                },
+              ),
+
+              const Spacer(),
+
+              // ==========================================
+              // TOMBOL KELUAR AKUN
+              // ==========================================
+
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  onPressed: () => _confirmLogout(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    'Keluar Akun',
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-
-            const SizedBox(height: 28),
-
-            const Text(
-              'Preferences',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            _settingsTile(
-              icon: Icons.notifications_outlined,
-              title: 'Notifications',
-              subtitle: 'Notification preferences',
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Notification settings coming soon'),
-                  ),
-                );
-              },
-            ),
-
-            _settingsTile(
-              icon: Icons.lock_outline,
-              title: 'Privacy',
-              subtitle: 'Manage your personal information',
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Privacy settings coming soon'),
-                  ),
-                );
-              },
-            ),
-
-            const Spacer(),
-
-            CustomButton(
-              text: 'Log Out',
-              onPressed: () => _confirmLogout(context),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
+  // ======================================================
+  // KARTU PENGATURAN
+  // ======================================================
+
   Widget _settingsTile({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
   }) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: scheme.outlineVariant,
+        ),
       ),
       child: ListTile(
-        leading: Icon(icon, color: ProfileColors.primary),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            icon,
+            color: scheme.primary,
+            size: 23,
+          ),
+        ),
+
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+          style: TextStyle(
+            color: scheme.onSurface,
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+          ),
         ),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
+
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(
+            color: scheme.onSurfaceVariant,
+            fontSize: 12,
+          ),
+        ),
+
+        trailing: Icon(
+          Icons.chevron_right,
+          color: scheme.primary,
+        ),
+
         onTap: onTap,
       ),
     );

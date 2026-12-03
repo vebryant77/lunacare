@@ -290,7 +290,7 @@ class _ArticleEditorState extends State<ArticleEditor> {
     title: Text(widget.initial == null ? 'Tambah Artikel' : 'Ubah Artikel'),
     content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
       field(title, 'Judul'),
-      DropdownButtonFormField<String>(value: category, isExpanded: true, decoration: const InputDecoration(labelText: 'Kategori'), items: widget.categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) { if (v != null) setState(() => category = v); }),
+      DropdownButtonFormField<String>(initialValue: category, isExpanded: true, decoration: const InputDecoration(labelText: 'Kategori'), items: widget.categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) { if (v != null) setState(() => category = v); }),
       const SizedBox(height: 14), field(summary, 'Ringkasan', lines: 2), field(content, 'Isi artikel', lines: 5),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Terbitkan artikel'), value: published, onChanged: (v) => setState(() => published = v)),
     ])))),

@@ -1,10 +1,4 @@
-
 import 'package:flutter/material.dart';
-
-import 'theme/profile_colors.dart';
-import 'widgets/custom_text_field.dart';
-import 'widgets/custom_button.dart';
-import 'widgets/onboarding_progress.dart';
 
 class PersonalInfoPage extends StatefulWidget {
   final ValueChanged<Map<String, String>> onContinue;
@@ -19,6 +13,9 @@ class PersonalInfoPage extends StatefulWidget {
 }
 
 class _PersonalInfoPageState extends State<PersonalInfoPage> {
+  ThemeData get _theme => Theme.of(context);
+  ColorScheme get _scheme => _theme.colorScheme;
+
   final _formKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
@@ -77,28 +74,15 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
   Future<void> selectBirthDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(2000, 1, 1),
+      initialDate: selectedBirthDate ?? DateTime(2000, 1, 1),
       firstDate: DateTime(1920),
       lastDate: DateTime.now(),
       helpText: 'Pilih tanggal lahir',
       cancelText: 'Batal',
       confirmText: 'Pilih',
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: ProfileColors.primary,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: ProfileColors.textDark,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         selectedBirthDate = picked;
         _birthDateController.text = formatDate(picked);
@@ -120,10 +104,120 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
     });
   }
 
+  // Local themed widgets preserve the onboarding layout until the shared
+  // profile widgets have been migrated to the global theme.
+  Widget _buildProgress() {
+    const currentStep = 1;
+    const totalSteps = 5;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Langkah $currentStep dari $totalSteps',
+              style: TextStyle(
+                color: _scheme.onSurfaceVariant,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              '${((currentStep / totalSteps) * 100).round()}%',
+              style: TextStyle(
+                color: _scheme.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: LinearProgressIndicator(
+            value: currentStep / totalSteps,
+            minHeight: 7,
+            backgroundColor: _scheme.primaryContainer,
+            color: _scheme.primary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildField({
+    required String label,
+    required String hint,
+    required TextEditingController controller,
+    IconData? prefixIcon,
+    Widget? suffixIcon,
+    TextInputType keyboardType = TextInputType.text,
+    String? Function(String?)? validator,
+    int maxLines = 1,
+    bool readOnly = false,
+    VoidCallback? onTap,
+  }) {
+    OutlineInputBorder fieldBorder(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: _scheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 9),
+        TextFormField(
+          controller: controller,
+          keyboardType: keyboardType,
+          validator: validator,
+          maxLines: maxLines,
+          readOnly: readOnly,
+          onTap: onTap,
+          cursorColor: _scheme.primary,
+          style: TextStyle(fontSize: 14, color: _scheme.onSurface),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(
+              color: _scheme.onSurfaceVariant,
+              fontSize: 13,
+            ),
+            prefixIcon: prefixIcon == null
+                ? null
+                : Icon(prefixIcon, color: _scheme.primary, size: 20),
+            suffixIcon: suffixIcon,
+            filled: true,
+            fillColor: _scheme.surface,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            border: fieldBorder(_scheme.outlineVariant),
+            enabledBorder: fieldBorder(_scheme.outlineVariant),
+            focusedBorder: fieldBorder(_scheme.primary, width: 1.5),
+            errorBorder: fieldBorder(_scheme.error),
+            focusedErrorBorder: fieldBorder(_scheme.error, width: 1.5),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ProfileColors.background,
+      backgroundColor: _theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -140,47 +234,44 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.arrow_back_ios_new_rounded,
-                        color: ProfileColors.textDark,
+                        color: _scheme.onSurface,
                       ),
                     ),
 
                     const SizedBox(height: 20),
 
-                    const OnboardingProgress(
-                      currentStep: 1,
-                      totalSteps: 5,
-                    ),
+                    _buildProgress(),
 
                     const SizedBox(height: 35),
 
-                    const Text(
-                      'Let’s get to know you!',
+                    Text(
+                      'Yuk, kenali dirimu lebih dekat!',
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
-                        color: ProfileColors.textDark,
+                        color: _scheme.onSurface,
                       ),
                     ),
 
                     const SizedBox(height: 10),
 
-                    const Text(
-                      'Tell us a little about yourself so we can '
-                      'personalize your LunaCare experience.',
+                    Text(
+                      'Ceritakan sedikit tentang dirimu agar kami dapat '
+                      'menyesuaikan pengalaman LunaCare untukmu.',
                       style: TextStyle(
                         fontSize: 14,
                         height: 1.6,
-                        color: ProfileColors.textSoft,
+                        color: _scheme.onSurfaceVariant,
                       ),
                     ),
 
                     const SizedBox(height: 30),
 
-                    CustomTextField(
-                      label: 'Full Name',
-                      hint: 'Enter your full name',
+                    _buildField(
+                      label: 'Nama Lengkap',
+                      hint: 'Masukkan nama lengkap',
                       prefixIcon: Icons.person_outline,
                       controller: _nameController,
                       validator: (value) {
@@ -193,16 +284,16 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
 
                     const SizedBox(height: 20),
 
-                    CustomTextField(
-                      label: 'Username',
-                      hint: 'Create your username',
+                    _buildField(
+                      label: 'Nama Pengguna',
+                      hint: 'Buat nama pengguna',
                       prefixIcon: Icons.alternate_email,
                       controller: _usernameController,
                       validator: (value) {
                         final username = value?.trim() ?? '';
 
                         if (username.isEmpty) {
-                          return 'Username wajib diisi';
+                          return 'Nama pengguna wajib diisi';
                         }
 
                         if (!RegExp(r'^[a-zA-Z0-9_]{3,20}$')
@@ -216,13 +307,13 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
 
                     const SizedBox(height: 20),
 
-                    CustomTextField(
-                      label: 'Date of Birth',
-                      hint: 'Select your birth date',
+                    _buildField(
+                      label: 'Tanggal Lahir',
+                      hint: 'Pilih tanggal lahirmu',
                       prefixIcon: Icons.calendar_month_outlined,
-                      suffixIcon: const Icon(
+                      suffixIcon: Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        color: ProfileColors.textSoft,
+                        color: _scheme.onSurfaceVariant,
                       ),
                       controller: _birthDateController,
                       readOnly: true,
@@ -237,9 +328,9 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
 
                     const SizedBox(height: 20),
 
-                    CustomTextField(
-                      label: 'Age',
-                      hint: 'Automatically calculated',
+                    _buildField(
+                      label: 'Usia',
+                      hint: 'Dihitung secara otomatis',
                       prefixIcon: Icons.cake_outlined,
                       controller: _ageController,
                       readOnly: true,
@@ -250,9 +341,9 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                     Row(
                       children: [
                         Expanded(
-                          child: CustomTextField(
-                            label: 'Height (cm)',
-                            hint: 'e.g. 160',
+                          child: _buildField(
+                            label: 'Tinggi Badan (cm)',
+                            hint: 'Contoh: 160',
                             prefixIcon: Icons.height_rounded,
                             controller: _heightController,
                             keyboardType: const TextInputType.numberWithOptions(
@@ -264,6 +355,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                               );
 
                               if (number == null ||
+                                  !number.isFinite ||
                                   number <= 0 ||
                                   number > 250) {
                                 return 'Tinggi tidak valid';
@@ -274,9 +366,9 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                         ),
                         const SizedBox(width: 15),
                         Expanded(
-                          child: CustomTextField(
-                            label: 'Weight (kg)',
-                            hint: 'e.g. 50',
+                          child: _buildField(
+                            label: 'Berat Badan (kg)',
+                            hint: 'Contoh: 50',
                             prefixIcon: Icons.monitor_weight_outlined,
                             controller: _weightController,
                             keyboardType: const TextInputType.numberWithOptions(
@@ -288,6 +380,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                               );
 
                               if (number == null ||
+                                  !number.isFinite ||
                                   number <= 0 ||
                                   number > 500) {
                                 return 'Berat tidak valid';
@@ -304,27 +397,27 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: ProfileColors.primaryLight,
+                        color: _scheme.primaryContainer,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Row(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
                             Icons.lock_outline_rounded,
-                            color: ProfileColors.primaryDark,
+                            color: _scheme.onPrimaryContainer,
                             size: 20,
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Your personal information is private '
-                              'and will only be used to personalize '
-                              'your LunaCare profile.',
+                              'Informasi pribadimu bersifat rahasia '
+                              'dan hanya akan digunakan untuk '
+                              'menyesuaikan profil LunaCare milikmu.',
                               style: TextStyle(
                                 fontSize: 12,
                                 height: 1.5,
-                                color: ProfileColors.textMedium,
+                                color: _scheme.onPrimaryContainer,
                               ),
                             ),
                           ),
@@ -334,11 +427,25 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
 
                     const SizedBox(height: 30),
 
-                    CustomButton(
-                      text: 'Continue',
-                      icon: Icons.arrow_forward_rounded,
+                    SizedBox(
+                      width: double.infinity,
                       height: 54,
-                      onPressed: continueToNextPage,
+                      child: FilledButton.icon(
+                        onPressed: continueToNextPage,
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                        label: const Text(
+                          'Lanjutkan',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _scheme.primary,
+                          foregroundColor: _scheme.onPrimary,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
                     ),
 
                     const SizedBox(height: 20),
