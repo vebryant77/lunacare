@@ -11,6 +11,7 @@ import 'profile/profile_dashboard_page.dart';
 import 'profile/edit_profile_page.dart';
 import 'profile/account_settings_page.dart';
 import 'partner/partner_page.dart';
+import 'late_periode_page.dart';
 
 // ======================================================
 // WARNA LUNACARE
@@ -356,6 +357,18 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void openLatePeriod() {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LatePeriodPage(
+          initialPeriodStart: periodStart,
+          initialCycleLength: averageCycleLength,
+        ),
+      ),
+    );
+  }
+
   void openMood() {
     Navigator.push(
       context,
@@ -444,6 +457,7 @@ class _HomePageState extends State<HomePage> {
                       onCalendarTap: openCalendar,
                       onMoodTap: openMood,
                       onPartnerTap: openPartner,
+                      onLatePeriodTap: openLatePeriod,
                     ),
                     const SizedBox(height: 28),
                     HomeCalendarSection(
@@ -655,12 +669,14 @@ class MainMenuSection extends StatelessWidget {
   final VoidCallback onCalendarTap;
   final VoidCallback onMoodTap;
   final VoidCallback onPartnerTap;
+  final VoidCallback onLatePeriodTap;
 
   const MainMenuSection({
     super.key,
     required this.onCalendarTap,
     required this.onMoodTap,
     required this.onPartnerTap,
+    required this.onLatePeriodTap,
   });
 
   @override
@@ -677,32 +693,65 @@ class MainMenuSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 13),
-        Row(
-          children: [
-            Expanded(
-              child: HomeMenuCard(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final useTwoColumns = constraints.maxWidth < 320 ||
+                (constraints.maxWidth < 560 &&
+                    MediaQuery.textScalerOf(context).scale(12) > 14);
+            final compact = !useTwoColumns && constraints.maxWidth < 500;
+            final gap = compact ? 8.0 : 12.0;
+
+            final cards = <Widget>[
+              HomeMenuCard(
                 icon: Icons.calendar_month_outlined,
                 label: 'Catat Menstruasi',
                 onTap: onCalendarTap,
+                compact: compact,
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: HomeMenuCard(
+              HomeMenuCard(
                 icon: Icons.mood_outlined,
-                label: 'Catat Mood',
+                label: 'Catat Suasana Hati',
                 onTap: onMoodTap,
+                compact: compact,
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: HomeMenuCard(
+              HomeMenuCard(
                 icon: Icons.favorite_border,
-                label: 'Partner',
+                label: 'Pasangan',
                 onTap: onPartnerTap,
+                compact: compact,
               ),
-            ),
-          ],
+              HomeMenuCard(
+                icon: Icons.event_available_outlined,
+                label: compact ? 'Tes Terlambat' : 'Tes Keterlambatan',
+                onTap: onLatePeriodTap,
+                compact: compact,
+              ),
+            ];
+
+            Widget menuRow(List<Widget> items) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (int i = 0; i < items.length; i++) ...[
+                    if (i > 0) SizedBox(width: gap),
+                    Expanded(child: items[i]),
+                  ],
+                ],
+              );
+            }
+
+            if (useTwoColumns) {
+              return Column(
+                children: [
+                  menuRow(cards.sublist(0, 2)),
+                  SizedBox(height: gap),
+                  menuRow(cards.sublist(2, 4)),
+                ],
+              );
+            }
+
+            return menuRow(cards);
+          },
         ),
       ],
     );
@@ -713,16 +762,21 @@ class HomeMenuCard extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool compact;
 
   const HomeMenuCard({
     super.key,
     required this.icon,
     required this.label,
     required this.onTap,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final fontSize = compact ? 11.0 : 12.0;
+    final lineHeight = MediaQuery.textScalerOf(context).scale(fontSize) * 1.25;
+    final labelHeight = lineHeight * 3;
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
@@ -730,8 +784,11 @@ class HomeMenuCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          height: 118,
-          padding: const EdgeInsets.all(12),
+          constraints: const BoxConstraints(minHeight: 118),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 5 : 12,
+            vertical: 12,
+          ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: kBorder),
@@ -748,14 +805,22 @@ class HomeMenuCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: kPinkDark, size: 24),
               ),
-              const SizedBox(height: 12),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: kTextDark,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+              const SizedBox(height: 8),
+              SizedBox(
+                height: labelHeight,
+                child: Center(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: kTextDark,
+                      fontSize: fontSize,
+                      height: 1.25,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],
