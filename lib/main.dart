@@ -32,7 +32,9 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  debugPrint('Firebase berhasil diinisialisasi: ${firebaseApp.options.projectId}');
+  debugPrint(
+    'Firebase berhasil diinisialisasi: ${firebaseApp.options.projectId}',
+  );
 
   await ThemeController.instance.loadTheme();
   runApp(const LunaCareApp());
@@ -42,8 +44,8 @@ class LunaCareApp extends StatelessWidget {
   const LunaCareApp({super.key});
 
   // Bypass hanya tersedia pada debug build.
-  static const bool bypassLogin = kDebugMode &&
-      bool.fromEnvironment('BYPASS_LOGIN', defaultValue: false);
+  static const bool bypassLogin =
+      kDebugMode && bool.fromEnvironment('BYPASS_LOGIN', defaultValue: false);
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +105,9 @@ class _LoginPageState extends State<LoginPage> {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
       ),
     );
   }
@@ -128,7 +132,11 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.nightlight_round, size: 56, color: Theme.of(context).colorScheme.primary),
+                  Icon(
+                    Icons.nightlight_round,
+                    size: 56,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                   const SizedBox(height: 10),
                   Text(
                     'LunaCare',
@@ -143,7 +151,10 @@ class _LoginPageState extends State<LoginPage> {
                   Text(
                     'Smart Menstrual & Wellness Tracker',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 43),
                   Text(
@@ -157,7 +168,10 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 7),
                   Text(
                     'Masuk untuk melanjutkan ke LunaCare.',
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 26),
                   Text(
@@ -214,7 +228,9 @@ class _LoginPageState extends State<LoginPage> {
                       onPressed: login,
                       style: FilledButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .onPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -226,7 +242,10 @@ class _LoginPageState extends State<LoginPage> {
                   Text(
                     'Login masih menggunakan mode demo.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -456,7 +475,7 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const GreetingSection(),
+                    GreetingSection(fullName: _profile?.fullName ?? ''),
                     const SizedBox(height: 23),
                     CycleStatusCard(
                       cycleDay: cycleDay,
@@ -519,11 +538,19 @@ class HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border(bottom: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+        border: Border(
+          bottom: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
       ),
       child: Row(
         children: [
-          Icon(Icons.nightlight_round, color: Theme.of(context).colorScheme.primary, size: 23),
+          Icon(
+            Icons.nightlight_round,
+            color: Theme.of(context).colorScheme.primary,
+            size: 23,
+          ),
           const SizedBox(width: 7),
           Text(
             'LunaCare',
@@ -534,7 +561,10 @@ class HomeHeader extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          Icon(Icons.notifications_none_outlined, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          Icon(
+            Icons.notifications_none_outlined,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           PopupMenuButton<ThemeMode>(
             tooltip: 'Tampilan aplikasi',
             icon: Icon(
@@ -550,14 +580,19 @@ class HomeHeader extends StatelessWidget {
               } catch (_) {
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Gagal menyimpan pilihan tema.')),
+                  const SnackBar(
+                    content: Text('Gagal menyimpan pilihan tema.'),
+                  ),
                 );
               }
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: ThemeMode.light, child: Text('Mode Terang')),
               PopupMenuItem(value: ThemeMode.dark, child: Text('Mode Gelap')),
-              PopupMenuItem(value: ThemeMode.system, child: Text('Ikuti Sistem')),
+              PopupMenuItem(
+                value: ThemeMode.system,
+                child: Text('Ikuti Sistem'),
+              ),
             ],
           ),
           const SizedBox(width: 4),
@@ -567,7 +602,10 @@ class HomeHeader extends StatelessWidget {
             child: CircleAvatar(
               radius: 17,
               backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-              child: Icon(Icons.person_outline, color: Theme.of(context).colorScheme.primary),
+              child: Icon(
+                Icons.person_outline,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
           ),
         ],
@@ -581,15 +619,20 @@ class HomeHeader extends StatelessWidget {
 // ======================================================
 
 class GreetingSection extends StatelessWidget {
-  const GreetingSection({super.key});
+  final String fullName;
+
+  const GreetingSection({super.key, required this.fullName});
 
   @override
   Widget build(BuildContext context) {
+    final name = fullName.trim();
+    final firstName = name.isEmpty ? 'User' : name.split(RegExp(r'\s+')).first;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Halo, User!',
+          'Halo, $firstName!',
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,
             fontSize: 27,
@@ -599,7 +642,10 @@ class GreetingSection extends StatelessWidget {
         SizedBox(height: 6),
         Text(
           'Pantau siklus dan kondisi tubuhmu hari ini.',
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 13,
+          ),
         ),
       ],
     );
@@ -734,7 +780,8 @@ class MainMenuSection extends StatelessWidget {
         const SizedBox(height: 13),
         LayoutBuilder(
           builder: (context, constraints) {
-            final useTwoColumns = constraints.maxWidth < 320 ||
+            final useTwoColumns =
+                constraints.maxWidth < 320 ||
                 (constraints.maxWidth < 560 &&
                     MediaQuery.textScalerOf(context).scale(12) > 14);
             final compact = !useTwoColumns && constraints.maxWidth < 500;
@@ -830,7 +877,9 @@ class HomeMenuCard extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -842,7 +891,11 @@ class HomeMenuCard extends StatelessWidget {
                   color: Theme.of(context).colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 24),
+                child: Icon(
+                  icon,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 24,
+                ),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -941,7 +994,10 @@ class HomeCalendarSection extends StatelessWidget {
               ),
               Text(
                 '${months[shown.month - 1]} ${shown.year}',
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -992,7 +1048,9 @@ class HomeCalendarSection extends StatelessWidget {
                   child: Text(
                     '$day',
                     style: TextStyle(
-                      color: highlighted ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurface,
+                      color: highlighted
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).colorScheme.onSurface,
                       fontSize: 11,
                       fontWeight: highlighted || today
                           ? FontWeight.bold
@@ -1020,7 +1078,10 @@ class CalendarDay extends StatelessWidget {
       child: Center(
         child: Text(
           label,
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 10),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 10,
+          ),
         ),
       ),
     );
@@ -1171,9 +1232,6 @@ class ArtikelHomeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Mengambil semua artikel, tidak dibatasi hanya 3.
-    final latestArticles = artikel.daftarArtikel;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1193,17 +1251,34 @@ class ArtikelHomeSection extends StatelessWidget {
               onPressed: () => openAllArticles(context),
               child: Text(
                 'Lihat Semua',
-                style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 11),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontSize: 11,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        ...latestArticles.map(
-          (item) => Padding(
-            padding: const EdgeInsets.only(bottom: 13),
-            child: ArtikelHomeCard(artikelData: item),
-          ),
+        artikel.ArtikelFeed(
+          builder: (context, latestArticles) {
+            if (latestArticles.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('Belum ada artikel terbit.'),
+              );
+            }
+            return Column(
+              children: latestArticles
+                  .map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 13),
+                      child: ArtikelHomeCard(artikelData: item),
+                    ),
+                  )
+                  .toList(),
+            );
+          },
         ),
       ],
     );
@@ -1236,7 +1311,9 @@ class ArtikelHomeCard extends StatelessWidget {
           width: double.infinity,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1246,23 +1323,9 @@ class ArtikelHomeCard extends StatelessWidget {
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(13),
                 ),
-                child: Image.asset(
-                  artikelData.gambar,
+                child: artikel.GambarArtikel(
+                  gambar: artikelData.gambar,
                   height: 140,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      height: 140,
-                      width: double.infinity,
-                      color: Theme.of(context).colorScheme.secondaryContainer,
-                      child: Icon(
-                        Icons.image_not_supported_outlined,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 35,
-                      ),
-                    );
-                  },
                 ),
               ),
               Padding(
@@ -1272,7 +1335,10 @@ class ArtikelHomeCard extends StatelessWidget {
                   children: [
                     Text(
                       artikelData.kategori,
-                      style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 10),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontSize: 10,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -1316,7 +1382,9 @@ class BottomNavigation extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 9, 8, 14),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
       ),
       child: Row(
         children: [
@@ -1379,12 +1447,20 @@ class BottomNavItem extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant, size: 21),
+          Icon(
+            icon,
+            color: active
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+            size: 21,
+          ),
           const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+              color: active
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 10,
               fontWeight: active ? FontWeight.w600 : FontWeight.normal,
             ),

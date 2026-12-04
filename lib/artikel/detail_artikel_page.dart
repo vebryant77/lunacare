@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'data_artikel.dart';
+import 'gambar_artikel.dart';
 
 // ======================================================
 // HALAMAN DETAIL ARTIKEL
@@ -42,23 +43,10 @@ class DetailArtikelPage extends StatelessWidget {
             // GAMBAR DETAIL SESUAI ARTIKEL
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
-                artikel.gambar,
-                width: double.infinity,
+              child: GambarArtikel(
+                gambar: artikel.gambar,
                 height: 220,
                 fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: double.infinity,
-                    height: 220,
-                    color: scheme.secondaryContainer,
-                    child: Icon(
-                      Icons.image_not_supported_outlined,
-                      color: scheme.primary,
-                      size: 45,
-                    ),
-                  );
-                },
               ),
             ),
 
@@ -154,6 +142,19 @@ class DetailArtikelPage extends StatelessWidget {
               ),
             ),
 
+            if (artikel.sumber.trim().isNotEmpty) ...[
+              const SizedBox(height: 22),
+              Text(
+                'Sumber',
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SelectableText(artikel.sumber),
+            ],
             const SizedBox(height: 30),
 
             Container(

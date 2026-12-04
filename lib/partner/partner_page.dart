@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'partner_service.dart';
+import 'partner_sharing_service.dart';
+import 'partner_sharing_page.dart';
 
 class PartnerPage extends StatefulWidget {
   const PartnerPage({super.key});
@@ -20,16 +24,14 @@ class _PartnerPageState extends State<PartnerPage> {
   bool isBusy = false;
   bool notificationsEnabled = false;
 
-  bool shareCycle = false;
-  bool sharePeriod = false;
-  bool shareSymptoms = false;
-  bool shareMood = false;
-
   String? loadError;
 
-  static const String ownPartnerCode = 'LC7284';
-  static const String samplePartnerCode = 'LC5821';
-  static const String samplePartnerName = 'Contoh Pasangan';
+  PartnerService? _service;
+  PartnerLink? _link;
+  StreamSubscription<User?>? _authSubscription;
+  bool _sessionChanged = false;
+  String get ownPartnerCode => _link?.code ?? '';
+  bool get _isOwner => _link?.creator == _service?.uid;
 
   // Warna mengikuti tema aktif LunaCare.
   ColorScheme get _scheme => Theme.of(context).colorScheme;
@@ -40,8 +42,6 @@ class _PartnerPageState extends State<PartnerPage> {
   Color get _background => Theme.of(context).scaffoldBackgroundColor;
   Color get _onPrimary => _scheme.onPrimary;
   Color get _muted => _scheme.onSurfaceVariant;
-  Color get _error => _scheme.error;
-  Color get _onError => _scheme.onError;
 
   TimeOfDay periodTime =
       const TimeOfDay(hour: 8, minute: 0);
@@ -55,129 +55,126 @@ class _PartnerPageState extends State<PartnerPage> {
   @override
   void initState() {
     super.initState();
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) _service = PartnerService(uid);
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (!mounted || user?.uid == uid) return;
+      setState(() {
+        _sessionChanged = true;
+        _link = null;
+        isConnected = false;
+        isPending = false;
+        isLoading = false;
+        loadError = 'Sesi berubah. Silakan buka ulang halaman pasangan.';
+      });
+    });
     _loadPartnerStatus();
   }
 
-  // ==========================================
-  // LOCAL STORAGE
-  // ==========================================
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
+  PartnerService get _backend {
+    if (_sessionChanged || _service == null) {
+      throw StateError('Silakan masuk kembali.');
+    }
+    _service!.checkSession();
+    return _service!;
+  }
 
   Future<void> _loadPartnerStatus() async {
+    if (!mounted || _sessionChanged) return;
+    setState(() {
+      isLoading = true;
+      loadError = null;
+      _link = null;
+      isConnected = false;
+      isPending = false;
+    });
     try {
-      final prefs = await SharedPreferences.getInstance();
-
-      if (!mounted) return;
-
+      final service = _backend;
+      final link = await service.load();
+      final settings = link?.status == 'connected'
+          ? await service.loadSettings(link!) : <String, dynamic>{};
+      service.checkSession();
+      if (!mounted || _sessionChanged) return;
       setState(() {
-        isConnected =
-            prefs.getBool('partnerConnected') ?? false;
-
-        periodReminder =
-            prefs.getBool('periodReminder') ?? false;
-
-        dailyReminder =
-            prefs.getBool('dailyReminder') ?? false;
-
-        wellnessReminder =
-            prefs.getBool('wellnessReminder') ?? false;
-
-        isPending = !isConnected &&
-            (prefs.getBool('partnerPending') ?? false);
-
-        notificationsEnabled =
-            prefs.getBool('partnerNotifications') ?? false;
-
-        shareCycle =
-            prefs.getBool('partnerShareCycle') ?? false;
-
-        sharePeriod =
-            prefs.getBool('partnerSharePeriod') ?? false;
-
-        shareSymptoms =
-            prefs.getBool('partnerShareSymptoms') ?? false;
-
-        shareMood =
-            prefs.getBool('partnerShareMood') ?? false;
-
-        periodTime = _readReminderTime(prefs, 'period', 8);
-        dailyTime = _readReminderTime(prefs, 'daily', 19);
-        wellnessTime = _readReminderTime(prefs, 'wellness', 12);
-
+        _link = link;
+        isConnected = link?.status == 'connected';
+        isPending = link != null && !isConnected;
+        periodReminder = settings['periodReminder'] == true;
+        dailyReminder = settings['dailyReminder'] == true;
+        wellnessReminder = settings['wellnessReminder'] == true;
+        notificationsEnabled = settings['partnerNotifications'] == true;
+        periodTime = _readReminderTime(settings, 'period', 8);
+        dailyTime = _readReminderTime(settings, 'daily', 19);
+        wellnessTime = _readReminderTime(settings, 'wellness', 12);
         isLoading = false;
-        loadError = null;
       });
     } catch (_) {
-      if (!mounted) return;
-
+      if (!mounted || _sessionChanged) return;
       setState(() {
         isLoading = false;
-        loadError = 'Tidak dapat memuat pengaturan pasangan.';
+        loadError = 'Tidak dapat memuat koneksi. Periksa login, internet dan Firestore Rules.';
       });
     }
   }
 
-  Future<void> _savePartnerStatus(bool status) async {
-    final prefs = await SharedPreferences.getInstance();
-
-    final saved = await prefs.setBool(
-      'partnerConnected',
-      status,
-    );
-
-    if (!saved) {
-      throw StateError('Tidak dapat menyimpan status pasangan.');
-    }
+  PartnerLink _connectedLink() {
+    final link = _link;
+    if (link == null || !isConnected) throw StateError('Belum terhubung.');
+    return link;
   }
 
-  Future<void> _saveReminderSetting(
-    String key,
-    bool value,
-  ) async {
-    final prefs = await SharedPreferences.getInstance();
-
-    final saved = await prefs.setBool(key, value);
-
-    if (!saved) {
-      throw StateError('Tidak dapat menyimpan pengaturan.');
-    }
+  Future<void> _saveReminderSetting(String key, bool value) async {
+    await _backend.saveSettings(_connectedLink(), {key: value});
   }
 
-  TimeOfDay _readReminderTime(
-    SharedPreferences prefs,
-    String key,
-    int defaultHour,
-  ) {
-    final hour =
-        prefs.getInt('${key}Hour') ?? defaultHour;
-
-    final minute =
-        prefs.getInt('${key}Minute') ?? 0;
-
+  TimeOfDay _readReminderTime(Map<String, dynamic> prefs, String key, int defaultHour) {
+    final hour = prefs['${key}Hour'];
+    final minute = prefs['${key}Minute'];
     return TimeOfDay(
-      hour: hour.clamp(0, 23).toInt(),
-      minute: minute.clamp(0, 59).toInt(),
+      hour: (hour is int ? hour : defaultHour).clamp(0, 23).toInt(),
+      minute: (minute is int ? minute : 0).clamp(0, 59).toInt(),
     );
   }
 
-  Future<void> _saveReminderTime(
-    String key,
-    TimeOfDay time,
-  ) async {
-    final prefs = await SharedPreferences.getInstance();
+  Future<void> _saveReminderTime(String key, TimeOfDay time) async {
+    await _backend.saveSettings(_connectedLink(), {
+      '${key}Hour': time.hour, '${key}Minute': time.minute,
+    });
+  }
 
-    final hourSaved = await prefs.setInt(
-      '${key}Hour',
-      time.hour,
-    );
-
-    final minuteSaved = await prefs.setInt(
-      '${key}Minute',
-      time.minute,
-    );
-
-    if (!hourSaved || !minuteSaved) {
-      throw StateError('Tidak dapat menyimpan waktu pengingat.');
+  Future<bool> _perform(Future<void> Function() operation, String success) async {
+    if (!mounted || isBusy || isLoading || _sessionChanged) return false;
+    setState(() => isBusy = true);
+    try {
+      await operation();
+      if (!mounted || _sessionChanged) return false;
+      await _loadPartnerStatus();
+      if (!mounted || _sessionChanged) return false;
+      _showPartnerMessage(loadError == null ? success :
+          'Perubahan tersimpan, tetapi status belum dapat dimuat. Coba muat ulang.');
+      return loadError == null;
+    } catch (error) {
+      if (mounted && !_sessionChanged) {
+        _showPartnerMessage(error is StateError
+            ? error.message.toString()
+            : 'Operasi gagal. Kode mungkin tidak valid, sudah dipakai, atau koneksi bermasalah.');
+        await _loadPartnerStatus();
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => isBusy = false);
     }
+  }
+
+  Future<void> _createInvite() async {
+    final success = await _perform(() => _backend.createInvite(), 'Kode undangan dibuat.');
+    if (success && mounted && _link?.status == 'open') _showInvitePartner();
   }
 
   // ==========================================
@@ -263,6 +260,8 @@ class _PartnerPageState extends State<PartnerPage> {
   // ==========================================
 
   void _showInvitePartner() {
+    if (_sessionChanged || _link?.status != 'open' || !_isOwner) return;
+    final code = ownPartnerCode;
     bool copied = false;
 
     showDialog<void>(
@@ -283,17 +282,17 @@ class _PartnerPageState extends State<PartnerPage> {
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Bagikan kode ini kepada pasangan Anda.',
+                      'Salin kode pribadi ini dan kirim hanya kepada pasangan yang Anda percaya.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
                     SelectableText(
-                      ownPartnerCode,
+                      code,
                       style: TextStyle(
-                        fontSize: 32,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: pinkDark,
-                        letterSpacing: 4,
+                        letterSpacing: 1,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -307,9 +306,10 @@ class _PartnerPageState extends State<PartnerPage> {
                       ),
                       onPressed: () async {
                         try {
+                          _backend.checkSession();
                           await Clipboard.setData(
-                            const ClipboardData(
-                              text: ownPartnerCode,
+                            ClipboardData(
+                              text: code,
                             ),
                           );
 
@@ -327,8 +327,7 @@ class _PartnerPageState extends State<PartnerPage> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Kode undangan contoh. Kode akun unik '
-                      'memerlukan integrasi backend.',
+                      'Berlaku 24 jam sejak dibuat. Satu kali permintaan. Koneksi tetap membutuhkan persetujuan Anda.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -453,7 +452,7 @@ class _PartnerPageState extends State<PartnerPage> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Pratinjau kode pasangan: $samplePartnerCode',
+                      'Tempel kode 32 karakter dari pasangan.',
                       style: TextStyle(
                         fontSize: 12,
                         color: _muted,
@@ -493,7 +492,7 @@ class _PartnerPageState extends State<PartnerPage> {
                       return;
                     }
 
-                    if (normalizedCode != samplePartnerCode) {
+                    if (!RegExp(r'^[0-9A-F]{32}$').hasMatch(normalizedCode)) {
                       setDialogState(() {
                         errorText = 'Kode pasangan tidak valid.';
                       });
@@ -516,353 +515,87 @@ class _PartnerPageState extends State<PartnerPage> {
 
     if (code == null || !mounted) return;
 
-    await _sendConnectionRequest();
+    await _perform(() => _backend.requestConnection(code), 'Permintaan dikirim. Tunggu persetujuan pemilik kode.');
   }
 
   // ==========================================
   // CONNECTION MANAGEMENT
   // ==========================================
 
-  Future<bool> _updateConnection(
-    bool connected,
-    bool pending,
-  ) async {
-    if (!mounted || isBusy) return false;
-
-    setState(() {
-      isBusy = true;
-    });
-
-    try {
-      await _savePartnerStatus(connected);
-
-      await _saveReminderSetting(
-        'partnerPending',
-        pending,
-      );
-
-      if (!mounted) return false;
-
-      setState(() {
-        isConnected = connected;
-        isPending = pending;
-      });
-
-      return true;
-    } catch (_) {
-      _showPartnerMessage(
-        'Tidak dapat memperbarui koneksi.',
-      );
-
-      await _loadPartnerStatus();
-
-      return false;
-    } finally {
-      if (mounted) {
-        setState(() {
-          isBusy = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _sendConnectionRequest() async {
-    // TODO: Send real request through backend.
-
-    final success = await _updateConnection(false, true);
-
-    if (success) {
-      _showPartnerMessage(
-        'Pratinjau: permintaan koneksi berhasil dikirim.',
-      );
-    }
-  }
-
-  Future<void> _approvePartnerRequest() async {
-    // TODO: Replace with real backend approval.
-
-    final success = await _updateConnection(true, false);
-
-    if (success) {
-      _showPartnerMessage(
-        'Pratinjau: pasangan berhasil terhubung!',
-      );
-    }
+  Future<void> _respond(bool accept) async {
+    final link = _link;
+    if (link == null) return;
+    await _perform(() => _backend.respond(link, accept: accept),
+        accept ? 'Pasangan berhasil terhubung.' : 'Permintaan ditolak.');
   }
 
   Future<void> _cancelPartnerRequest() async {
-    final success = await _updateConnection(false, false);
-
-    if (success) {
-      _showPartnerMessage(
-        'Permintaan koneksi dibatalkan.',
-      );
-    }
+    final link = _link;
+    if (link == null) return;
+    await _perform(() => _backend.close(link), 'Undangan atau permintaan ditutup.');
   }
-
-  // ==========================================
-  // CONNECTION PENDING
-  // ==========================================
 
   Widget _buildPendingView() {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(30),
-              decoration: BoxDecoration(
-                color: pinkLight,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.hourglass_top_rounded,
-                    size: 70,
-                    color: pink,
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    'Menunggu Konfirmasi Koneksi',
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      color: pinkDark,
-                    ),
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Menunggu pasangan Anda menerima '
-                    'permintaan koneksi.',
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            Card(
-              color: _surface,
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: pinkLight,
-                  child: Icon(
-                    Icons.person,
-                    color: pinkDark,
-                  ),
-                ),
-                title: Text(samplePartnerName),
-                subtitle: Text('Menunggu persetujuan - Pratinjau'),
-                trailing: Icon(
-                  Icons.schedule,
-                  color: pinkDark,
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              style: _partnerButtonStyle(),
-              onPressed:
-                  isBusy ? null : _approvePartnerRequest,
-              child: const Text(
-                'Simulasikan Persetujuan Pasangan',
-              ),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              style: _partnerOutlineStyle(),
-              onPressed:
-                  isBusy ? null : _cancelPartnerRequest,
-              child: const Text('Batalkan Permintaan'),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Hanya pratinjau. Persetujuan koneksi sebenarnya '
-              'memerlukan integrasi backend.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                color: _muted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // INCOMING PARTNER REQUEST
-  // ==========================================
-
-  Future<void> _showIncomingRequest() async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _surface,
-        title: _dialogTitle('Permintaan Koneksi dari Pasangan'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                radius: 40,
-                backgroundColor: _surface,
-                child: Icon(
-                  Icons.person,
-                  size: 45,
-                  color: pinkDark,
-                ),
-              ),
-              SizedBox(height: 16),
-              Text(
-                samplePartnerName,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 12),
-              Text(
-                'ingin terhubung dengan Anda.',
+    final link = _link!;
+    final open = link.status == 'open';
+    final incoming = !open && _isOwner;
+    return Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 600),
+      child: ListView(padding: const EdgeInsets.all(20), children: [
+        Container(padding: const EdgeInsets.all(30),
+          decoration: BoxDecoration(color: pinkLight, borderRadius: BorderRadius.circular(24)),
+          child: Column(children: [
+            Icon(Icons.hourglass_top_rounded, size: 70, color: pink),
+            const SizedBox(height: 16),
+            Text(open ? 'Undangan Siap Dibagikan' : incoming
+                ? 'Permintaan Koneksi Masuk' : 'Menunggu Konfirmasi Koneksi',
                 textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 16),
-              Text(
-                'Hanya pratinjau. Menerima permintaan ini '
-                'tidak akan membagikan data pribadi yang sebenarnya.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: _muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, false);
-            },
-            child: Text(
-              'Tolak',
-              style: TextStyle(color: _error),
-            ),
-          ),
-          ElevatedButton(
-            style: _partnerButtonStyle(),
-            onPressed: () {
-              Navigator.pop(dialogContext, true);
-            },
-            child: const Text('Terima'),
-          ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: pinkDark)),
+            const SizedBox(height: 12),
+            Text(open ? 'Bagikan kode secara pribadi, lalu muat ulang halaman.' : incoming
+                ? 'Seseorang menggunakan kode Anda. Pastikan melalui komunikasi langsung bahwa orang tersebut adalah pasangan Anda sebelum menerima.'
+                : 'Hanya pemilik undangan yang dapat menyetujui permintaan Anda.',
+                textAlign: TextAlign.center),
+          ])),
+        const SizedBox(height: 18),
+        if (open) ...[
+          ElevatedButton.icon(style: _partnerButtonStyle(), onPressed: _showInvitePartner,
+              icon: const Icon(Icons.copy), label: const Text('Lihat / Salin Kode')),
+          const SizedBox(height: 12),
         ],
-      ),
-    );
+        if (incoming) ...[
+          ElevatedButton(style: _partnerButtonStyle(), onPressed: () => _respond(true),
+              child: const Text('Terima Permintaan')),
+          const SizedBox(height: 12),
+          OutlinedButton(style: _partnerOutlineStyle(), onPressed: () => _respond(false),
+              child: const Text('Tolak Permintaan')),
+          const SizedBox(height: 12),
+        ] else ...[
+          OutlinedButton(style: _partnerOutlineStyle(), onPressed: _cancelPartnerRequest,
+              child: Text(open ? 'Batalkan Undangan' : 'Batalkan Permintaan')),
+          const SizedBox(height: 12),
+        ],
+        OutlinedButton.icon(style: _partnerOutlineStyle(), onPressed: _loadPartnerStatus,
+          icon: const Icon(Icons.refresh), label: const Text('Muat Ulang Status')),
+        const SizedBox(height: 16),
+        _smallNote('Undangan dan permintaan kedaluwarsa 24 jam sejak kode dibuat. '
+            'Menerima koneksi tidak memberi akses ke data kesehatan pribadi.'),
+      ]),
+    ));
+  }
 
-    if (!mounted || accepted == null) return;
-
-    if (accepted) {
-      await _approvePartnerRequest();
-    } else {
-      _showPartnerMessage('Pratinjau: permintaan ditolak.');
+  void _openSharing({bool edit = false, bool profileOnly = false}) {
+    if (_sessionChanged || !isConnected || isBusy || isLoading) {
+      _showPartnerMessage('Hubungkan akun pasangan terlebih dahulu.');
+      return;
     }
+    final sharing = PartnerSharingService(_backend, _connectedLink());
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => edit
+        ? PartnerSharingPage(service: sharing)
+        : PartnerSharedPage(service: sharing, profileOnly: profileOnly)));
   }
 
-  // ==========================================
-  // ORIGINAL CYCLE INSIGHTS
-  // ==========================================
-
-  void _showCycleInsights() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _surface,
-        title: Text(
-          'Informasi Siklus',
-          style: TextStyle(
-            color: pinkDark,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Fase Siklus Saat Ini',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: pinkDark,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Fase Folikular',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text('Hari ke-8 Siklus'),
-              SizedBox(height: 12),
-              LinearProgressIndicator(
-                value: 0.286,
-                color: pinkDark,
-                backgroundColor: _surface,
-              ),
-              SizedBox(height: 20),
-              Text(
-                'Perkiraan Menstruasi Berikutnya',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: pinkDark,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text('Dalam 21 hari'),
-              SizedBox(height: 20),
-              Text(
-                'Cara Mendukung Pasangan',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: pinkDark,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Dukung kebiasaan sehat, jalin komunikasi terbuka, '
-                'dan luangkan waktu berkualitas bersama.',
-              ),
-              SizedBox(height: 16),
-              Text(
-                'Hanya pratinjau - data siklus contoh.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: _muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: pink,
-              foregroundColor: _onPrimary,
-            ),
-            onPressed: () {
-              Navigator.pop(dialogContext);
-            },
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
-    );
-  }
+  void _showCycleInsights() => _openSharing();
 
   // ==========================================
   // ORIGINAL DAILY SUPPORT
@@ -1066,7 +799,7 @@ class _PartnerPageState extends State<PartnerPage> {
                     setDialogState: setDialogState,
                     title: 'Pengingat Menstruasi',
                     subtitle:
-                        'Bersiaplah menghadapi menstruasi pasangan Anda.',
+                        'Preferensi pribadi; belum menggunakan data siklus pasangan.',
                     key: 'periodReminder',
                     value: periodReminder,
                     onChanged: (value) {
@@ -1184,7 +917,7 @@ class _PartnerPageState extends State<PartnerPage> {
                       setDialogState: setDialogState,
                       title: 'Preferensi Notifikasi',
                       subtitle:
-                          'Pilih apakah Anda ingin menerima notifikasi dari pasangan.',
+                          'Simpan preferensi pribadi. Notifikasi belum dikirim.',
                       key: 'partnerNotifications',
                       value: notificationsEnabled,
                       onChanged: (value) {
@@ -1233,321 +966,27 @@ class _PartnerPageState extends State<PartnerPage> {
   // PRIVACY AND CONTROL
   // ==========================================
 
-  void _showPrivacySettings() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _surface,
-        title: _dialogTitle('Privasi & Kontrol'),
-        content: StatefulBuilder(
-          builder: (context, setDialogState) {
-            return SizedBox(
-              width: 400,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Icon(
-                        Icons.shield_outlined,
-                        size: 55,
-                        color: pinkDark,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Tubuh Anda. Data Anda. Pilihan Anda.',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Pilih informasi yang ingin '
-                      'Anda bagikan kepada pasangan.',
-                    ),
-                    const SizedBox(height: 16),
-                    _partnerSettingSwitch(
-                      dialogContext: context,
-                      setDialogState: setDialogState,
-                      title: 'Bagikan Informasi Siklus',
-                      subtitle: 'Bagikan fase dan hari siklus.',
-                      key: 'partnerShareCycle',
-                      value: shareCycle,
-                      onChanged: (value) {
-                        shareCycle = value;
-                      },
-                    ),
-                    const Divider(),
-                    _partnerSettingSwitch(
-                      dialogContext: context,
-                      setDialogState: setDialogState,
-                      title: 'Bagikan Prediksi Menstruasi',
-                      subtitle: 'Bagikan perkiraan menstruasi berikutnya.',
-                      key: 'partnerSharePeriod',
-                      value: sharePeriod,
-                      onChanged: (value) {
-                        sharePeriod = value;
-                      },
-                    ),
-                    const Divider(),
-                    _partnerSettingSwitch(
-                      dialogContext: context,
-                      setDialogState: setDialogState,
-                      title: 'Bagikan Gejala',
-                      subtitle: 'Bagikan gejala fisik yang dicatat.',
-                      key: 'partnerShareSymptoms',
-                      value: shareSymptoms,
-                      onChanged: (value) {
-                        shareSymptoms = value;
-                      },
-                    ),
-                    const Divider(),
-                    _partnerSettingSwitch(
-                      dialogContext: context,
-                      setDialogState: setDialogState,
-                      title: 'Bagikan Suasana Hati',
-                      subtitle: 'Bagikan catatan suasana hati harian.',
-                      key: 'partnerShareMood',
-                      value: shareMood,
-                      onChanged: (value) {
-                        shareMood = value;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    _smallNote(
-                      'Preferensi ini disimpan secara lokal. '
-                      'Tidak ada data pribadi sebenarnya yang dibagikan. '
-                      'Otorisasi backend diperlukan '
-                      'untuk menerapkan preferensi ini.',
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-        actions: [
-          _closeButton(dialogContext),
-        ],
-      ),
-    );
-  }
+  void _showPrivacySettings() => _openSharing(edit: true);
 
-  // ==========================================
-  // PARTNER PROFILE
-  // ==========================================
-
-  void _showPartnerProfile() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _surface,
-        title: _dialogTitle('Profil Pasangan'),
-        content: SizedBox(
-          width: 350,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircleAvatar(
-                  radius: 45,
-                  backgroundColor: _surface,
-                  child: Icon(
-                    Icons.person,
-                    size: 55,
-                    color: pinkDark,
-                  ),
-                ),
-                SizedBox(height: 16),
-                Text(
-                  samplePartnerName,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Terhubung - Pratinjau',
-                  style: TextStyle(color: pinkDark),
-                ),
-                SizedBox(height: 20),
-                Divider(),
-                ListTile(
-                  leading: Icon(
-                    Icons.favorite,
-                    color: pinkDark,
-                  ),
-                  title: Text('Status Koneksi'),
-                  subtitle: Text('Terhubung - Pratinjau'),
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.key,
-                    color: pinkDark,
-                  ),
-                  title: Text('Kode Pasangan Contoh'),
-                  subtitle: Text(samplePartnerCode),
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.lock_outline,
-                    color: pinkDark,
-                  ),
-                  title: Text('Berbagi Data'),
-                  subtitle: Text('Memerlukan persetujuan pasangan.'),
-                ),
-                SizedBox(height: 12),
-                Text(
-                  'Profil contoh. Informasi pasangan yang sebenarnya '
-                  'akan dimuat dari backend.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          _closeButton(dialogContext),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // DISCONNECT PARTNER
-  // ==========================================
+  void _showPartnerProfile() => _openSharing(profileOnly: true);
 
   Future<void> _confirmDisconnectPartner() async {
     if (isBusy) return;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
+    final link = _link;
+    if (link == null) return;
+    final confirmed = await showDialog<bool>(context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: _surface,
         title: _dialogTitle('Putuskan Koneksi Pasangan?'),
-        content: const Text(
-          'Apakah Anda yakin ingin memutuskan koneksi dengan pasangan? '
-          'Pengaturan pengingat dan berbagi data lokal Anda '
-          'akan dinonaktifkan.',
-        ),
+        content: const Text('Koneksi akan ditutup untuk kedua akun. '
+            'Akses ringkasan lama akan dihentikan untuk kedua akun.'),
         actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, false);
-            },
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _error,
-              foregroundColor: _onError,
-            ),
-            onPressed: () {
-              Navigator.pop(dialogContext, true);
-            },
-            child: const Text('Putuskan Koneksi'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Putuskan Koneksi')),
         ],
-      ),
-    );
-
-    if (confirmed != true || !mounted || isBusy) {
-      return;
-    }
-
-    setState(() {
-      isBusy = true;
-    });
-
-    try {
-      // TODO: Revoke partner access through backend.
-
-      await _saveReminderSetting(
-        'partnerShareCycle',
-        false,
-      );
-
-      await _saveReminderSetting(
-        'partnerSharePeriod',
-        false,
-      );
-
-      await _saveReminderSetting(
-        'partnerShareSymptoms',
-        false,
-      );
-
-      await _saveReminderSetting(
-        'partnerShareMood',
-        false,
-      );
-
-      await _saveReminderSetting(
-        'periodReminder',
-        false,
-      );
-
-      await _saveReminderSetting(
-        'dailyReminder',
-        false,
-      );
-
-      await _saveReminderSetting(
-        'wellnessReminder',
-        false,
-      );
-
-      await _saveReminderSetting(
-        'partnerNotifications',
-        false,
-      );
-
-      await _saveReminderSetting(
-        'partnerPending',
-        false,
-      );
-
-      await _savePartnerStatus(false);
-
-      if (!mounted) return;
-
-      setState(() {
-        isConnected = false;
-        isPending = false;
-
-        periodReminder = false;
-        dailyReminder = false;
-        wellnessReminder = false;
-        notificationsEnabled = false;
-
-        shareCycle = false;
-        sharePeriod = false;
-        shareSymptoms = false;
-        shareMood = false;
-      });
-
-      _showPartnerMessage(
-        'Koneksi dengan pasangan berhasil diputus.',
-      );
-    } catch (_) {
-      _showPartnerMessage(
-        'Tidak dapat memutuskan koneksi dengan pasangan.',
-      );
-
-      await _loadPartnerStatus();
-    } finally {
-      if (mounted) {
-        setState(() {
-          isBusy = false;
-        });
-      }
-    }
+      ));
+    if (confirmed != true || !mounted) return;
+    await _perform(() => _backend.close(link), 'Koneksi dengan pasangan diputus.');
   }
 
   // ==========================================
@@ -1635,7 +1074,7 @@ class _PartnerPageState extends State<PartnerPage> {
             _dashboardCard(
               Icons.calendar_month,
               'Informasi Siklus',
-              'Pahami siklus menstruasi pasangan Anda.',
+              'Lihat ringkasan yang dibagikan pasangan.',
               _showCycleInsights,
               trailingColor: pink,
             ),
@@ -1667,14 +1106,14 @@ class _PartnerPageState extends State<PartnerPage> {
             _dashboardCard(
               Icons.shield_outlined,
               'Privasi & Kontrol',
-              'Kelola preferensi berbagi data Anda.',
+              'Pilih, perbarui, atau cabut izin berbagi data.',
               _showPrivacySettings,
             ),
 
             _dashboardCard(
               Icons.person_outline,
               'Profil Pasangan',
-              'Lihat informasi pasangan Anda.',
+              'Lihat nama yang dibagikan pasangan.',
               _showPartnerProfile,
             ),
 
@@ -1761,7 +1200,7 @@ class _PartnerPageState extends State<PartnerPage> {
             const SizedBox(height: 20),
 
             ElevatedButton.icon(
-              onPressed: _showInvitePartner,
+              onPressed: _createInvite,
               icon: const Icon(Icons.person_add_alt_1),
               label: const Text('Undang Pasangan'),
               style: ElevatedButton.styleFrom(
@@ -1789,17 +1228,6 @@ class _PartnerPageState extends State<PartnerPage> {
               child: const Text('Masukkan Kode Pasangan'),
             ),
 
-            // Additional incoming request preview
-
-            const SizedBox(height: 12),
-
-            OutlinedButton.icon(
-              onPressed: _showIncomingRequest,
-              icon: const Icon(Icons.mail_outline),
-              label: const Text('Pratinjau Permintaan Masuk'),
-              style: _partnerOutlineStyle(),
-            ),
-
             // Original why connect section
 
             const SizedBox(height: 28),
@@ -1817,7 +1245,7 @@ class _PartnerPageState extends State<PartnerPage> {
             _featureCard(
               Icons.calendar_month,
               'Informasi Siklus',
-              'Pahami siklus menstruasi pasangan Anda.',
+              'Lihat ringkasan yang dibagikan pasangan.',
             ),
 
             _featureCard(
@@ -1832,7 +1260,7 @@ class _PartnerPageState extends State<PartnerPage> {
               child: _featureCard(
                 Icons.shield_outlined,
                 'Privasi & Kontrol',
-                'Pilih informasi yang ingin Anda bagikan.',
+                'Data kesehatan tetap privat.',
               ),
             ),
 
@@ -1927,7 +1355,7 @@ class _PartnerPageState extends State<PartnerPage> {
             const SizedBox(height: 16),
             ElevatedButton(
               style: _partnerButtonStyle(),
-              onPressed: () {
+              onPressed: _sessionChanged ? null : () {
                 setState(() {
                   isLoading = true;
                   loadError = null;
@@ -1956,6 +1384,11 @@ class _PartnerPageState extends State<PartnerPage> {
         backgroundColor: _surface,
         foregroundColor: pinkDark,
         elevation: 0,
+        actions: [IconButton(
+          tooltip: 'Muat ulang status',
+          onPressed: isBusy || isLoading || _sessionChanged ? null : _loadPartnerStatus,
+          icon: const Icon(Icons.refresh),
+        )],
       ),
       body: Stack(
         children: [
