@@ -1,9 +1,15 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'services/period_repository.dart';
+
 class LatePeriodPage extends StatefulWidget {
   // Keep the previous constructor compatible with main.dart.
-  // History is not automatically used for this personal assessment.
+  // Data awal dibaca langsung dari repository akun aktif.
+  // Parameter lama dipertahankan agar main.dart tetap kompatibel.
   final DateTime? initialPeriodStart;
   final int? initialCycleLength;
 
@@ -73,8 +79,155 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
   int? _difference;
   String? _error;
 
+  // Riwayat Firestore hanya digunakan untuk mengisi dua kolom awal.
+  final _repository = PeriodRepository.instance;
+  StreamSubscription<User?>? _authSubscription;
+  String? _sessionUid;
+  int _historyRequest = 0;
+  bool _historyLoading = false;
+  bool _dateEdited = false;
+  bool _cycleEdited = false;
+  String _historyStatus = 'Memeriksa riwayat kalender...';
+
+  @override
+  void initState() {
+    super.initState();
+    _sessionUid = _repository.currentUserId;
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (!mounted || user?.uid == _sessionUid) {
+        return;
+      }
+      _sessionUid = user?.uid;
+      // Jangan membawa jawaban atau riwayat ke sesi akun lain.
+      _reset();
+      setState(() {
+        _historyStatus = 'Sesi akun berubah. Muat ulang riwayat jika diperlukan.';
+      });
+    });
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    if (_historyLoading) return;
+    final uid = _repository.currentUserId;
+    if (uid == null) {
+      setState(() {
+        _historyStatus = 'Masuk ke akun untuk mengambil riwayat kalender. '
+            'Kamu tetap dapat mengisi kuesioner secara manual.';
+      });
+      return;
+    }
+
+    final request = ++_historyRequest;
+    setState(() {
+      _historyLoading = true;
+      _historyStatus = 'Memuat riwayat kalender...';
+    });
+
+    try {
+      final periods = await _repository.getPeriods();
+      if (!mounted || request != _historyRequest ||
+          uid != _repository.currentUserId || uid != _sessionUid) {
+        return;
+      }
+
+      final today = _day(DateTime.now());
+      final starts = periods
+          .map((period) => _day(period.startDate))
+          .where((date) => !date.isAfter(today))
+          .toSet()
+          .toList()..sort();
+
+      int? average;
+      if (starts.length >= 2) {
+        var total = 0;
+        for (var i = 1; i < starts.length; i++) {
+          total += starts[i].difference(starts[i - 1]).inDays;
+        }
+        final rounded = (total / (starts.length - 1)).round();
+        // Ikuti rentang validasi input yang sudah ada.
+        if (rounded >= 1 && rounded <= 365) {
+          average = rounded;
+        }
+      }
+
+      setState(() {
+        _historyLoading = false;
+        final latest = starts.isEmpty ? null : starts.last;
+        var changed = false;
+        // Muat ulang nilai otomatis, tetapi jangan timpa jawaban manual.
+        if (!_dateEdited && !_unknownDate) {
+          final newDate = latest == null
+              ? null : DateTime(latest.year, latest.month, latest.day);
+          if (_lastPeriod != newDate) {
+            _lastPeriod = newDate;
+            changed = true;
+          }
+        }
+        if (!_cycleEdited && !_unknownCycle) {
+          final value = average?.toString() ?? '';
+          if (_cycle.text != value) {
+            _cycle.text = value;
+            changed = true;
+          }
+        }
+        if (changed && !_hasEmergency && !_hasUrgent) {
+          _showResult = false;
+          _expected = null;
+          _difference = null;
+          _error = null;
+        }
+        if (latest == null) {
+          _historyStatus = 'Belum ada riwayat menstruasi yang dapat digunakan. '
+              'Isi tanggal dan panjang siklus secara manual.';
+          return;
+        }
+        final summary = average == null
+            ? 'Rata-rata siklus belum dapat diisi dari riwayat.'
+            : 'Rata-rata jarak ${starts.length - 1} interval tercatat: $average hari.';
+        _historyStatus = 'Catatan terakhir: ${_format(latest)}. $summary '
+            'Kolom yang belum diubah dapat diisi otomatis. '
+            'Periksa kembali tanggal dan panjang siklus, terutama jika ada '
+            'menstruasi yang belum dicatat. Kamu dapat mengoreksinya.';
+      });
+    } catch (_) {
+      if (!mounted || request != _historyRequest ||
+          uid != _repository.currentUserId || uid != _sessionUid) {
+        return;
+      }
+      setState(() {
+        _historyLoading = false;
+        _historyStatus = 'Riwayat kalender gagal dimuat. '
+            'Coba lagi atau isi kuesioner secara manual.';
+      });
+    }
+  }
+
+  Widget _historyPanel() {
+    return _panel('Data dari Kalender', [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (_historyLoading)
+          SizedBox(width: 20, height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2, color: pink))
+        else
+          Icon(Icons.calendar_month_outlined, color: pink, size: 22),
+        const SizedBox(width: 10),
+        Expanded(child: Text(_historyStatus,
+          style: TextStyle(color: _textSoft, fontSize: 12, height: 1.5))),
+      ]),
+      const SizedBox(height: 8),
+      TextButton.icon(
+        onPressed: _historyLoading ? null : _loadHistory,
+        icon: const Icon(Icons.refresh),
+        label: const Text('Muat riwayat kalender'),
+      ),
+    ]);
+  }
+
   @override
   void dispose() {
+    _historyRequest++;
+    _authSubscription?.cancel();
     _cycle.dispose();
     _notes.dispose();
     _scroll.dispose();
@@ -100,10 +253,16 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
 
   Future<void> _pickDate() async {
     final today = DateUtils.dateOnly(DateTime.now());
+    final defaultFirst = DateTime(today.year - 10);
+    final first = _lastPeriod != null && _lastPeriod!.isBefore(defaultFirst)
+        ? _lastPeriod! : defaultFirst;
+    final uid = _repository.currentUserId;
+    final request = _historyRequest;
+    _dateEdited = true;
     final selected = await showDatePicker(
       context: context,
       initialDate: _lastPeriod ?? today,
-      firstDate: DateTime(today.year - 10),
+      firstDate: first,
       lastDate: today,
       helpText: 'Pilih hari pertama menstruasi terakhir',
       cancelText: 'Batal', confirmText: 'Pilih',
@@ -111,7 +270,10 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
       errorFormatText: 'Format tanggal tidak valid.',
       errorInvalidText: 'Tanggal berada di luar rentang.',
     );
-    if (selected == null || !mounted) return;
+    if (selected == null || !mounted || uid != _repository.currentUserId ||
+        request != _historyRequest) {
+      return;
+    }
     _change(() { _lastPeriod = selected; _unknownDate = false; });
   }
 
@@ -165,6 +327,11 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
     _cycle.clear();
     _notes.clear();
     _change(() {
+      _historyRequest++;
+      _historyLoading = false;
+      _dateEdited = false;
+      _cycleEdited = false;
+      _historyStatus = 'Kuesioner direset. Muat riwayat kalender untuk mengisi kembali data awal.';
       _lastPeriod = null;
       _unknownDate = false; _unknownCycle = false;
       _regularity = null; _exposure = null; _contraception = null; _test = null;
@@ -492,13 +659,18 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
               SizedBox(height: 8), Text('Jawab beberapa pertanyaan tentang siklus, gejala, dan kondisi yang kamu alami. '
                 'LunaCare akan membantu merangkum keluhan dan menentukan langkah pemeriksaan selanjutnya.', textAlign: TextAlign.center),
             ])),
+          _historyPanel(),
           _panel('1. Kapan hari pertama menstruasi terakhirmu?', [
             OutlinedButton.icon(onPressed: _unknownDate ? null : _pickDate,
               icon: const Icon(Icons.calendar_month_outlined),
               label: Text(_lastPeriod == null ? 'Pilih tanggal' : _format(_lastPeriod!))),
             CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('Tidak tahu atau tidak ingat'),
               value: _unknownDate, activeColor: pink, checkColor: _scheme.onPrimary, onChanged: (v) => _change(() {
-                _unknownDate = v ?? false; if (_unknownDate) _lastPeriod = null;
+                _dateEdited = true;
+                _unknownDate = v ?? false;
+                if (_unknownDate) {
+                  _lastPeriod = null;
+                }
               })),
           ]),
           _panel('2. Berapa rata-rata panjang siklus menstruasimu?', [
@@ -507,13 +679,19 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
             TextFormField(controller: _cycle, enabled: !_unknownCycle, keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Contoh: 28', suffixText: 'hari'),
-              onChanged: (_) => _change(() {}), validator: (v) {
+              onChanged: (_) => _change(() { _cycleEdited = true; }), validator: (v) {
                 if (_unknownCycle) return null;
                 final n = int.tryParse(v ?? '');
                 return n == null || n < 1 || n > 365 ? 'Masukkan 1–365 hari atau pilih Tidak tahu.' : null;
               }),
             CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('Tidak tahu'), activeColor: pink, checkColor: _scheme.onPrimary,
-              value: _unknownCycle, onChanged: (v) => _change(() { _unknownCycle = v ?? false; if (_unknownCycle) _cycle.clear(); })),
+              value: _unknownCycle, onChanged: (v) => _change(() {
+                _cycleEdited = true;
+                _unknownCycle = v ?? false;
+                if (_unknownCycle) {
+                  _cycle.clear();
+                }
+              })),
           ]),
           _panel('3. Apakah siklusmu biasanya teratur?', [
             _choices(const {'regular': 'Teratur', 'irregular': 'Tidak teratur', 'unknown': 'Tidak tahu'}, _regularity, (v) => _regularity = v),
@@ -550,7 +728,8 @@ class _LatePeriodPageState extends State<LatePeriodPage> {
               decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Ceritakan keluhan yang kamu alami'),
               onChanged: (_) => _change(() {})),
           ]),
-          Text('Jawaban digunakan di halaman ini saja, tidak disimpan ke database atau dibagikan kepada pasangan.',
+          Text('Riwayat kalender hanya dibaca untuk membantu pengisian. '
+            'Jawaban dan hasil kuesioner tidak disimpan ke database atau dibagikan kepada pasangan.',
             style: TextStyle(fontSize: 12, color: _textSoft)),
           const SizedBox(height: 14),
           if (_error != null) ...[Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)), const SizedBox(height: 8)],

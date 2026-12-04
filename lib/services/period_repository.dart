@@ -1,23 +1,24 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // ======================================================
-// LUNACARE - DUMMY PERIOD REPOSITORY
+// LUNACARE - FIREBASE PERIOD REPOSITORY
 // ======================================================
 //
-// Penyimpanan sementara tanpa SQLite.
+// Penyimpanan menstruasi menggunakan Cloud Firestore.
 //
-// Kelebihan:
-// - Bisa berjalan di Windows
-// - Bisa berjalan di Android
-// - Bisa berjalan di iOS
-// - Tidak memerlukan database
-// - Mendukung tambah, edit, dan hapus menstruasi
-// - Bisa digunakan untuk grafik Cycle Trends
+// Struktur:
+// users/{uid}/menstrual_cycles/{cycleId}
 //
-// Keterbatasan:
-// Data kembali ke kondisi awal saat aplikasi
-// dijalankan ulang atau Hot Restart.
+// Mendukung:
+// - Tambah catatan menstruasi
+// - Edit catatan menstruasi
+// - Hapus catatan menstruasi
+// - Riwayat menstruasi
+// - Statistik dan Cycle Trends
+// - Pemisahan data berdasarkan UID pengguna
 //
 // ======================================================
 
@@ -42,12 +43,56 @@ class PeriodEntry {
       return null;
     }
 
-    return DateUtils.dateOnly(endDate!)
-            .difference(
-              DateUtils.dateOnly(startDate),
-            )
-            .inDays +
-        1;
+    final start = DateTime.utc(
+      startDate.year,
+      startDate.month,
+      startDate.day,
+    );
+
+    final end = DateTime.utc(
+      endDate!.year,
+      endDate!.month,
+      endDate!.day,
+    );
+
+    return end.difference(start).inDays + 1;
+  }
+
+  // Mengubah objek menjadi data Firestore.
+  Map<String, dynamic> toMap() {
+    return {
+      'startDate': dateKey(startDate),
+      'endDate': endDate == null
+          ? null
+          : dateKey(endDate!),
+    };
+  }
+
+  // Mengubah data Firestore menjadi objek PeriodEntry.
+  factory PeriodEntry.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> document,
+  ) {
+    final data = document.data();
+
+    if (data == null) {
+      throw StateError(
+        'Data menstruasi tidak ditemukan.',
+      );
+    }
+
+    return PeriodEntry(
+      id: int.parse(document.id),
+
+      startDate: DateUtils.dateOnly(
+        DateTime.parse(data['startDate'] as String),
+      ),
+
+      endDate: data['endDate'] == null
+          ? null
+          : DateUtils.dateOnly(
+              DateTime.parse(data['endDate'] as String),
+            ),
+    );
   }
 }
 
@@ -73,63 +118,84 @@ class PeriodRepository {
   static final PeriodRepository instance =
       PeriodRepository._();
 
+  FirebaseAuth get _auth => FirebaseAuth.instance;
+
+  FirebaseFirestore get _firestore =>
+      FirebaseFirestore.instance;
+
   // ====================================================
-  // DATA DUMMY MENSTRUASI
+  // UID PENGGUNA AKTIF
   // ====================================================
 
-  final List<PeriodEntry> _periods = [
-    PeriodEntry(
-      id: 1,
-      startDate: DateTime(2026, 5, 3),
-      endDate: DateTime(2026, 5, 7),
-    ),
+  String? get currentUserId => _auth.currentUser?.uid;
 
-    PeriodEntry(
-      id: 2,
-      startDate: DateTime(2026, 5, 31),
-      endDate: DateTime(2026, 6, 4),
-    ),
+  String _requireUserId() {
+    final uid = currentUserId;
 
-    PeriodEntry(
-      id: 3,
-      startDate: DateTime(2026, 7, 2),
-      endDate: DateTime(2026, 7, 6),
-    ),
+    if (uid == null) {
+      throw StateError(
+        'Silakan masuk ke akun terlebih dahulu.',
+      );
+    }
 
-    PeriodEntry(
-      id: 4,
-      startDate: DateTime(2026, 7, 27),
-      endDate: DateTime(2026, 7, 31),
-    ),
+    return uid;
+  }
 
-    PeriodEntry(
-      id: 5,
-      startDate: DateTime(2026, 9, 7),
-      endDate: DateTime(2026, 9, 11),
-    ),
+  void _checkSession(String uid) {
+    if (currentUserId != uid) {
+      throw StateError(
+        'Sesi pengguna telah berubah. Silakan coba kembali.',
+      );
+    }
+  }
 
-    PeriodEntry(
-      id: 6,
-      startDate: DateTime(2026, 10, 6),
-      endDate: DateTime(2026, 10, 10),
-    ),
+  // ====================================================
+  // REFERENSI COLLECTION FIRESTORE
+  // ====================================================
 
-    PeriodEntry(
-      id: 7,
-      startDate: DateTime(2026, 11, 4),
-      endDate: DateTime(2026, 11, 8),
-    ),
-  ];
+  CollectionReference<Map<String, dynamic>>
+      _periodCollection(String uid) {
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('menstrual_cycles');
+  }
 
-  // ID berikutnya untuk catatan baru.
-  int _nextId = 8;
+  // ====================================================
+  // ID BERDASARKAN TANGGAL
+  // ====================================================
+
+  String _documentId(DateTime date) {
+    return dateKey(date).replaceAll('-', '');
+  }
 
   // ====================================================
   // AMBIL SELURUH RIWAYAT MENSTRUASI
   // ====================================================
 
   Future<List<PeriodEntry>> getPeriods() async {
-    final result = List<PeriodEntry>.from(_periods);
+    final uid = currentUserId;
+
+    // Mendukung bypass login untuk preview UI.
+    // Pengguna tanpa autentikasi tidak membaca database.
+    if (uid == null) {
+      return <PeriodEntry>[];
+    }
+
+    final snapshot = await _periodCollection(uid)
+        .orderBy('startDate')
+        .get(
+          const GetOptions(source: Source.server),
+        );
+
+    _checkSession(uid);
+
+    final result = snapshot.docs
+        .map(
+          (document) =>
+              PeriodEntry.fromFirestore(document),
+        )
+        .toList();
 
     result.sort(
       (a, b) => a.startDate.compareTo(b.startDate),
@@ -139,10 +205,13 @@ class PeriodRepository {
   }
 
   // ====================================================
-  // MENYIMPAN ATAU MENGEDIT MENSTRUASI
+  // MENAMBAH ATAU MENGEDIT MENSTRUASI
   // ====================================================
 
   Future<void> savePeriod(PeriodEntry entry) async {
+    final uid = _requireUserId();
+    final collection = _periodCollection(uid);
+
     final start = DateUtils.dateOnly(entry.startDate);
 
     final end = entry.endDate == null
@@ -157,52 +226,106 @@ class PeriodRepository {
       );
     }
 
-    // Cegah tanggal mulai yang sama.
-    final duplicate = _periods.any(
-      (item) =>
-          item.id != entry.id &&
-          DateUtils.isSameDay(
-            item.startDate,
-            start,
-          ),
+    final newId = _documentId(start);
+    final newReference = collection.doc(newId);
+
+    final normalizedEntry = PeriodEntry(
+      id: int.parse(newId),
+      startDate: start,
+      endDate: end,
     );
 
-    if (duplicate) {
-      throw StateError(
-        'Sudah ada catatan menstruasi '
-        'pada tanggal tersebut.',
-      );
-    }
+    // Transaction digunakan untuk mencegah tanggal
+    // yang sama disimpan bersamaan dari dua perangkat.
+    await _firestore.runTransaction<void>(
+      (transaction) async {
+        _checkSession(uid);
 
-    // TAMBAH CATATAN BARU
-    if (entry.id == null) {
-      _periods.add(
-        PeriodEntry(
-          id: _nextId,
-          startDate: start,
-          endDate: end,
-        ),
-      );
+        // ==============================================
+        // TAMBAH CATATAN BARU
+        // ==============================================
 
-      _nextId++;
-    } else {
-      // EDIT CATATAN LAMA
-      final index = _periods.indexWhere(
-        (item) => item.id == entry.id,
-      );
+        if (entry.id == null) {
+          final existing = await transaction.get(
+            newReference,
+          );
 
-      if (index == -1) {
-        throw StateError(
-          'Catatan menstruasi tidak ditemukan.',
+          if (existing.exists) {
+            throw StateError(
+              'Sudah ada catatan menstruasi '
+              'pada tanggal tersebut.',
+            );
+          }
+
+          _checkSession(uid);
+
+          transaction.set(newReference, {
+            ...normalizedEntry.toMap(),
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+
+          return;
+        }
+
+        // ==============================================
+        // EDIT CATATAN LAMA
+        // ==============================================
+
+        final oldId = entry.id.toString();
+        final oldReference = collection.doc(oldId);
+
+        final oldDocument = await transaction.get(
+          oldReference,
         );
-      }
 
-      _periods[index] = PeriodEntry(
-        id: entry.id,
-        startDate: start,
-        endDate: end,
-      );
-    }
+        if (!oldDocument.exists) {
+          throw StateError(
+            'Catatan menstruasi tidak ditemukan.',
+          );
+        }
+
+        // Jika tanggal mulai tidak berubah,
+        // cukup perbarui dokumen yang sudah tersedia.
+        if (oldId == newId) {
+          _checkSession(uid);
+
+          transaction.update(oldReference, {
+            ...normalizedEntry.toMap(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+
+          return;
+        }
+
+        // Jika tanggal mulai berubah,
+        // periksa apakah tanggal baru sudah digunakan.
+        final existing = await transaction.get(
+          newReference,
+        );
+
+        if (existing.exists) {
+          throw StateError(
+            'Sudah ada catatan menstruasi '
+            'pada tanggal tersebut.',
+          );
+        }
+
+        _checkSession(uid);
+
+        // Pindahkan dokumen ke ID tanggal yang baru.
+        transaction.set(newReference, {
+          ...normalizedEntry.toMap(),
+          'createdAt': oldDocument.data()?['createdAt'] ??
+              FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+
+        transaction.delete(oldReference);
+      },
+    );
+
+    _checkSession(uid);
   }
 
   // ====================================================
@@ -210,9 +333,26 @@ class PeriodRepository {
   // ====================================================
 
   Future<void> deletePeriod(int id) async {
-    _periods.removeWhere(
-      (item) => item.id == id,
+    final uid = _requireUserId();
+
+    final reference = _periodCollection(uid)
+        .doc(id.toString());
+
+    await _firestore.runTransaction<void>(
+      (transaction) async {
+        _checkSession(uid);
+
+        final document = await transaction.get(reference);
+
+        _checkSession(uid);
+
+        if (document.exists) {
+          transaction.delete(reference);
+        }
+      },
     );
+
+    _checkSession(uid);
   }
 
   // ====================================================

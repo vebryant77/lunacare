@@ -1,4 +1,3 @@
-
 class UserProfile {
   final String fullName;
   final String username;
@@ -96,5 +95,26 @@ class UserProfile {
       'additionalNotes': additionalNotes,
       'profileImage': profileImage,
     };
+  }
+
+  factory UserProfile.fromMap(Map<String, dynamic> map) {
+    return UserProfile(
+      fullName: map['fullName']?.toString() ?? '',
+      username: map['username']?.toString() ?? '',
+      email: map['email']?.toString() ?? '',
+      birthDate: map['birthDate']?.toString() ?? '',
+      age: map['age']?.toString() ?? '',
+      height: map['height']?.toString() ?? '',
+      weight: map['weight']?.toString() ?? '',
+      maritalStatus: map['maritalStatus']?.toString() ?? '',
+      relationshipStatus: map['relationshipStatus']?.toString() ?? '',
+      sexualHistory: map['sexualHistory']?.toString() ?? 'Not answered',
+      lastPeriodDate: map['lastPeriodDate']?.toString() ?? '',
+      cycleLength: map['cycleLength']?.toString() ?? '',
+      periodDuration: map['periodDuration']?.toString() ?? '',
+      cycleRegularity: map['cycleRegularity']?.toString() ?? 'Not answered',
+      additionalNotes: map['additionalNotes']?.toString() ?? '',
+      profileImage: map['profileImage']?.toString(),
+    );
   }
 }

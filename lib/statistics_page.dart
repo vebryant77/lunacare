@@ -49,13 +49,13 @@ List<CyclePoint> calculateCyclePoints(
   final result = <CyclePoint>[];
 
   for (int i = 1; i < sorted.length; i++) {
-    final previous = DateTime(
+    final previous = DateTime.utc(
       sorted[i - 1].startDate.year,
       sorted[i - 1].startDate.month,
       sorted[i - 1].startDate.day,
     );
 
-    final current = DateTime(
+    final current = DateTime.utc(
       sorted[i].startDate.year,
       sorted[i].startDate.month,
       sorted[i].startDate.day,
@@ -90,41 +90,6 @@ double? averageCycle(List<CyclePoint> cycles) {
 
   return total / cycles.length;
 }
-
-// ======================================================
-// DATA DUMMY KHUSUS MENSTRUASI
-// ======================================================
-
-final List<PeriodEntry> demoPeriods = [
-  PeriodEntry(
-    startDate: DateTime(2026, 5, 3),
-    endDate: DateTime(2026, 5, 7),
-  ),
-  PeriodEntry(
-    startDate: DateTime(2026, 5, 31),
-    endDate: DateTime(2026, 6, 4),
-  ),
-  PeriodEntry(
-    startDate: DateTime(2026, 7, 2),
-    endDate: DateTime(2026, 7, 6),
-  ),
-  PeriodEntry(
-    startDate: DateTime(2026, 7, 27),
-    endDate: DateTime(2026, 7, 31),
-  ),
-  PeriodEntry(
-    startDate: DateTime(2026, 9, 7),
-    endDate: DateTime(2026, 9, 11),
-  ),
-  PeriodEntry(
-    startDate: DateTime(2026, 10, 6),
-    endDate: DateTime(2026, 10, 10),
-  ),
-  PeriodEntry(
-    startDate: DateTime(2026, 11, 4),
-    endDate: DateTime(2026, 11, 8),
-  ),
-];
 
 // ======================================================
 // FORMAT TANGGAL
@@ -183,14 +148,17 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
   bool loading = true;
 
-  // Sakelar ini hanya mengatur data menstruasi.
-  bool showDemoData = true;
+  late final String? _uid;
+  List<mood.MoodRecord> savedMoods = [];
+  bool loadFailed = false;
+  bool deletingMood = false;
 
   bool generatingPdf = false;
 
   @override
   void initState() {
     super.initState();
+    _uid = mood.moodJournal.currentUserId;
     loadData();
   }
 
@@ -199,51 +167,33 @@ class _StatisticsPageState extends State<StatisticsPage> {
   // ====================================================
 
   Future<void> loadData() async {
+    if (!mounted) return;
+    setState(() {
+      loading = true;
+      loadFailed = false;
+      savedPeriods = [];
+      savedMoods = [];
+    });
     try {
-      final result = await repository.getPeriods();
-
+      mood.moodJournal.requireSession(_uid);
+      final periods = await repository.getPeriods();
+      mood.moodJournal.requireSession(_uid);
+      final records = await mood.moodJournal.getRecords(_uid);
       if (!mounted) return;
-
       setState(() {
-        savedPeriods = result;
-        loading = false;
+        savedPeriods = periods;
+        savedMoods = records;
       });
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        loading = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Gagal membaca riwayat menstruasi: $error',
-          ),
-        ),
-      );
+    } catch (_) {
+      if (mounted) setState(() => loadFailed = true);
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
   }
 
-  // ====================================================
-  // SUMBER DATA MOOD
-  // ====================================================
-  //
-  // SELALU menggunakan hasil input Catat Mood.
-  // Tidak lagi mengambil demoMoods.
-  //
-  // ====================================================
-
   List<mood.MoodRecord> getMoodRecords() {
-    final records = List<mood.MoodRecord>.from(
-      mood.moodJournal.records,
-    );
-
-    records.sort(
-      (a, b) => b.date.compareTo(a.date),
-    );
-
-    return records;
+    return List<mood.MoodRecord>.from(savedMoods)
+      ..sort((a, b) => b.date.compareTo(a.date));
   }
 
   // ====================================================
@@ -293,25 +243,19 @@ class _StatisticsPageState extends State<StatisticsPage> {
   // ====================================================
 
   Future<void> downloadHealthReport() async {
-    if (generatingPdf) return;
+    if (generatingPdf || loading || loadFailed || deletingMood) return;
 
     setState(() {
       generatingPdf = true;
     });
 
     try {
-      final latestPeriods =
-          await repository.getPeriods();
-
+      mood.moodJournal.requireSession(_uid);
+      final periods = await repository.getPeriods();
+      mood.moodJournal.requireSession(_uid);
+      final records = await mood.moodJournal.getRecords(_uid);
       if (!mounted) return;
-
-      final periods = showDemoData
-          ? List<PeriodEntry>.from(demoPeriods)
-          : List<PeriodEntry>.from(latestPeriods);
-
-      // PERBAIKAN:
-      // PDF selalu mengambil mood input pengguna.
-      final records = getMoodRecords();
+      mood.moodJournal.requireSession(_uid);
 
       if (periods.isEmpty && records.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -329,9 +273,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
         periods: periods,
         moodRecords: records,
 
-        // Repository menstruasi saat ini masih
-        // menggunakan data simulasi lokal.
-        isDemoData: true,
+        isDemoData: false,
       );
     } catch (error) {
       if (!mounted) return;
@@ -531,6 +473,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
   Future<void> deleteMood(
     mood.MoodRecord record,
   ) async {
+    if (deletingMood || generatingPdf || loading) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -558,20 +501,28 @@ class _StatisticsPageState extends State<StatisticsPage> {
       },
     );
 
-    if (confirmed == true) {
-      mood.moodJournal.delete(record.date);
-
-      if (mounted) {
-        setState(() {});
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Catatan mood berhasil dihapus.',
-            ),
-          ),
-        );
-      }
+    if (confirmed != true || !mounted || deletingMood) return;
+    setState(() => deletingMood = true);
+    try {
+      await mood.moodJournal.delete(record.date, uid: _uid);
+      if (!mounted) return;
+      await loadData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(loadFailed
+            ? 'Catatan dihapus, tetapi data terbaru gagal dimuat.'
+            : 'Catatan mood berhasil dihapus.')),
+      );
+    } catch (_) {
+  if (mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Gagal menghapus mood. Coba lagi.'),
+      ),
+    );
+  }
+} finally {
+      if (mounted) setState(() => deletingMood = false);
     }
   }
 
@@ -644,7 +595,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
             ),
             IconButton(
               tooltip: 'Hapus mood',
-              onPressed: () {
+              onPressed: deletingMood || generatingPdf ? null : () {
                 deleteMood(record);
               },
               icon: Icon(
@@ -744,7 +695,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
             width: double.infinity,
             height: 49,
             child: FilledButton.icon(
-              onPressed: generatingPdf
+              onPressed: generatingPdf || deletingMood
                   ? null
                   : downloadHealthReport,
               icon: generatingPdf
@@ -775,8 +726,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Data siklus masih simulasi. '
-            'Mood diambil dari catatan pengguna.',
+            'Laporan menggunakan catatan menstruasi dan mood '
+            'dari akunmu di Firestore.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: _scheme.onSurfaceVariant,
@@ -807,6 +758,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
             fontWeight: FontWeight.bold,
           ),
         ),
+        actions: [IconButton(tooltip: 'Muat ulang',
+            onPressed: loading || generatingPdf || deletingMood ? null : loadData,
+            icon: const Icon(Icons.refresh))],
       ),
       body: loading
           ? Center(
@@ -814,17 +768,26 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 color: _scheme.primary,
               ),
             )
-          : AnimatedBuilder(
-              // INI MEMANTAU PERUBAHAN MOOD
-              animation: mood.moodJournal,
-              builder: (context, _) {
+          : loadFailed || _uid == null || mood.moodJournal.currentUserId != _uid
+              ? Center(child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(_uid == null || mood.moodJournal.currentUserId != _uid
+                        ? 'Masuk ke akun untuk melihat statistik.'
+                        : 'Gagal memuat statistik. Periksa koneksi internet.',
+                        textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    if (_uid != null && mood.moodJournal.currentUserId == _uid)
+                      FilledButton(onPressed: loadData, child: const Text('Coba lagi')),
+                  ]),
+                ))
+              : Builder(
+              builder: (context) {
                 // =================================
                 // DATA MENSTRUASI
                 // =================================
 
-                final periods = showDemoData
-                    ? List<PeriodEntry>.from(demoPeriods)
-                    : List<PeriodEntry>.from(savedPeriods);
+                final periods = List<PeriodEntry>.from(savedPeriods);
 
                 periods.sort(
                   (a, b) =>
@@ -866,6 +829,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   color: _scheme.primary,
                   onRefresh: loadData,
                   child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(
                       20,
                       15,
@@ -899,71 +863,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
                       const SizedBox(height: 20),
 
-                      // ==============================
-                      // MODE DEMO SIKLUS
-                      // ==============================
-
-                      card(
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.science_outlined,
-                              color: _scheme.primary,
-                            ),
-
-                            const SizedBox(width: 10),
-
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Data Contoh Siklus',
-                                    style: TextStyle(
-                                      color: _scheme.onSurface,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Hanya untuk grafik menstruasi',
-                                    style: TextStyle(
-                                      color: _scheme.onSurfaceVariant,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            Switch(
-                              value: showDemoData,
-                              activeThumbColor: _scheme.primary,
-                              onChanged: (value) {
-                                setState(() {
-                                  showDemoData = value;
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      Text(
-                        'Catatan mood selalu menggunakan '
-                        'data yang kamu simpan melalui '
-                        'fitur Catat Mood.',
-                        style: TextStyle(
-                          color: _scheme.onSurfaceVariant,
-                          fontSize: 11,
-                          height: 1.4,
-                        ),
-                      ),
-
+                      card(Row(children: [
+                        Icon(Icons.cloud_done_outlined, color: _scheme.primary),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(
+                          'Statistik menggunakan catatan menstruasi dan mood akunmu.',
+                          style: TextStyle(color: _scheme.onSurfaceVariant, fontSize: 12),
+                        )),
+                      ])),
                       const SizedBox(height: 27),
 
                       // ==============================
@@ -1221,7 +1128,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       const SizedBox(height: 27),
 
                       // ==============================
-                      // STATISTIK MOOD REAL-TIME
+                      // STATISTIK MOOD FIRESTORE
                       // ==============================
 
                       Divider(color: _scheme.outlineVariant),
@@ -1390,12 +1297,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       const SizedBox(height: 20),
 
                       Text(
-                        'Catatan mood masih disimpan '
-                        'sementara di memori aplikasi. '
-                        'Data akan hilang jika aplikasi '
-                        'dijalankan ulang. '
-                        'Penyimpanan permanen akan '
-                        'diintegrasikan kemudian.',
+                        'Catatan menstruasi dan mood disimpan di Firestore '
+                        'sesuai akun LunaCare. Koneksi internet diperlukan.',
                         style: TextStyle(
                           color: _scheme.onSurfaceVariant,
                           fontSize: 11,

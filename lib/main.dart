@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+import 'firebase_options.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
@@ -23,6 +26,14 @@ import 'late_periode_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi Firebase sesuai platform yang digunakan.
+  final firebaseApp = await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  debugPrint('Firebase berhasil diinisialisasi: ${firebaseApp.options.projectId}');
+
   await ThemeController.instance.loadTheme();
   runApp(const LunaCareApp());
 }
@@ -47,20 +58,11 @@ class LunaCareApp extends StatelessWidget {
         themeMode: controller.themeMode,
         home: bypassLogin
             ? const HomePage()
-            : Builder(
-                builder: (context) => ProfileFlowPage(
-                  onCompleted: (profile) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => HomePage(
-                          profile: profile,
-                          onLogout: () {
-                            Navigator.of(context).popUntil((route) => route.isFirst);
-                          },
-                        ),
-                      ),
-                    );
-                  },
+            : ProfileFlowPage(
+                homeBuilder: (profile, onLogout, onProfileUpdated) => HomePage(
+                  profile: profile,
+                  onLogout: onLogout,
+                  onProfileUpdated: onProfileUpdated,
                 ),
               ),
       ),
@@ -243,8 +245,14 @@ class _LoginPageState extends State<LoginPage> {
 class HomePage extends StatefulWidget {
   final UserProfile? profile;
   final VoidCallback? onLogout;
+  final Future<void> Function(UserProfile)? onProfileUpdated;
 
-  const HomePage({super.key, this.profile, this.onLogout});
+  const HomePage({
+    super.key,
+    this.profile,
+    this.onLogout,
+    this.onProfileUpdated,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -391,39 +399,43 @@ class _HomePageState extends State<HomePage> {
       return;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ProfileDashboardPage(
-          profile: _profile!,
-          onEditProfile: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => EditProfilePage(
-                  profile: _profile!,
-                  onSave: (updatedProfile) {
-                    setState(() {
-                      _profile = updatedProfile;
-                    });
-                  },
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => StatefulBuilder(
+          builder: (profileContext, refreshDashboard) => ProfileDashboardPage(
+            profile: _profile!,
+            onEditProfile: () {
+              Navigator.of(profileContext).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => EditProfilePage(
+                    profile: _profile!,
+                    onSave: (updatedProfile) async {
+                      final save = widget.onProfileUpdated;
+                      if (save == null) {
+                        throw StateError('Penyimpanan profil belum tersedia.');
+                      }
+                      await save(updatedProfile);
+                      if (!mounted) return;
+                      setState(() => _profile = updatedProfile);
+                      if (profileContext.mounted) {
+                        refreshDashboard(() {});
+                      }
+                    },
+                  ),
                 ),
-              ),
-            );
-          },
-          onSettings: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AccountSettingsPage(
-                  email: _profile?.email ?? '',
-                  onLogout: () {
-                    widget.onLogout?.call();
-                  },
+              );
+            },
+            onSettings: () {
+              Navigator.of(profileContext).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => AccountSettingsPage(
+                    email: _profile?.email ?? '',
+                    onLogout: () => widget.onLogout?.call(),
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

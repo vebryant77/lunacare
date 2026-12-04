@@ -46,32 +46,88 @@ class _CalendarPageState extends State<CalendarPage> {
   );
 
   bool loading = true;
+  bool deleting = false;
+  String? loadError;
+  late final String? _pageUid;
+
+  bool get _sameSession =>
+      _pageUid != null && repository.currentUserId == _pageUid;
 
   @override
   void initState() {
     super.initState();
+    _pageUid = repository.currentUserId;
     loadPeriods();
   }
 
-  Future<void> loadPeriods() async {
+  Future<bool> loadPeriods() async {
+    if (!mounted) return false;
+
+    setState(() {
+      loading = true;
+      loadError = null;
+      periods = [];
+    });
+
     try {
+      if (!_sameSession) {
+        throw StateError('Silakan masuk kembali untuk memuat riwayat.');
+      }
+
       final data = await repository.getPeriods();
 
-      if (!mounted) return;
+      if (!mounted) return false;
+      if (!_sameSession) {
+        throw StateError('Sesi pengguna telah berubah.');
+      }
 
       setState(() {
         periods = data;
         loading = false;
       });
-    } catch (error) {
-      if (!mounted) return;
+      return true;
+    } catch (_) {
+      if (!mounted) return false;
 
       setState(() {
+        periods = [];
         loading = false;
+        loadError = !_sameSession
+            ? 'Silakan masuk kembali untuk melihat riwayat menstruasi.'
+            : 'Gagal memuat riwayat. Periksa koneksi internet atau izin akses.';
       });
-
-      showMessage('Gagal memuat riwayat: $error');
+      return false;
     }
+  }
+
+  Widget _buildLoadError() {
+    final colors = Theme.of(context).colorScheme;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, size: 36, color: colors.error),
+            const SizedBox(height: 12),
+            Text(
+              loadError!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurface),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () async {
+                await loadPeriods();
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void showMessage(String message) {
@@ -122,6 +178,12 @@ class _CalendarPageState extends State<CalendarPage> {
   Future<void> openEditor({
     PeriodEntry? editing,
   }) async {
+    if (loading || deleting || loadError != null) return;
+    if (!_sameSession) {
+      showMessage('Silakan masuk kembali ke akun.');
+      return;
+    }
+
     DateTime start = DateUtils.dateOnly(
       editing?.startDate ?? DateTime.now(),
     );
@@ -132,6 +194,8 @@ class _CalendarPageState extends State<CalendarPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -146,7 +210,9 @@ class _CalendarPageState extends State<CalendarPage> {
               final selected = await showDatePicker(
                 context: sheetContext,
                 initialDate: start,
-                firstDate: DateTime(2020),
+                firstDate: start.isBefore(DateTime(2020))
+                    ? start
+                    : DateTime(2020),
                 lastDate: DateUtils.dateOnly(DateTime.now()),
                 helpText: 'Tanggal Mulai Menstruasi',
               );
@@ -188,6 +254,10 @@ class _CalendarPageState extends State<CalendarPage> {
 
             Future<void> save() async {
               if (saving) return;
+              if (!_sameSession) {
+                showMessage('Sesi pengguna berubah. Silakan masuk kembali.');
+                return;
+              }
 
               final today = DateUtils.dateOnly(
                 DateTime.now(),
@@ -251,18 +321,20 @@ class _CalendarPageState extends State<CalendarPage> {
                   Navigator.pop(sheetContext);
                 }
 
-                await loadPeriods();
+                final refreshed = await loadPeriods();
 
                 showMessage(
-                  editing == null
-                      ? 'Menstruasi berhasil dicatat.'
-                      : 'Catatan menstruasi diperbarui.',
+                  refreshed
+                      ? (editing == null
+                          ? 'Menstruasi berhasil dicatat.'
+                          : 'Catatan menstruasi diperbarui.')
+                      : 'Catatan tersimpan, tetapi riwayat gagal dimuat ulang.',
                 );
               } catch (error) {
                 showMessage(
-                  'Gagal menyimpan. Pastikan tanggal '
-                  'mulai tidak sama dengan catatan lain. '
-                  '$error',
+                  error is StateError
+                      ? error.message.toString()
+                      : 'Gagal menyimpan. Periksa koneksi internet atau izin akses.',
                 );
 
                 if (sheetContext.mounted) {
@@ -273,122 +345,138 @@ class _CalendarPageState extends State<CalendarPage> {
               }
             }
 
-            return SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  22,
-                  24,
-                  22,
-                  MediaQuery.of(sheetContext)
-                          .viewInsets.bottom +
-                      26,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      editing == null
-                          ? 'Catat Menstruasi'
-                          : 'Edit Menstruasi',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
+            return PopScope(
+              canPop: !saving,
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    22,
+                    24,
+                    22,
+                    MediaQuery.of(sheetContext)
+                            .viewInsets.bottom +
+                        26,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        editing == null
+                            ? 'Catat Menstruasi'
+                            : 'Edit Menstruasi',
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 7),
+                      const SizedBox(height: 7),
 
-                    Text(
-                      'Masukkan tanggal berdasarkan '
-                      'menstruasi yang benar-benar dialami.',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 12,
-                        height: 1.5,
+                      Text(
+                        'Masukkan tanggal berdasarkan '
+                        'menstruasi yang benar-benar dialami.',
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 24),
+                      const SizedBox(height: 24),
 
-                    Text(
-                      'Tanggal Mulai',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontWeight: FontWeight.w600,
+                      Text(
+                        'Tanggal Mulai',
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 8),
 
-                    dateSelector(
-                      sheetContext,
-                      text: formatPeriodDate(start),
-                      onTap: pickStart,
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    Text(
-                      'Tanggal Selesai (Opsional)',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontWeight: FontWeight.w600,
+                      dateSelector(
+                        sheetContext,
+                        text: formatPeriodDate(start),
+                        onTap: saving ? null : pickStart,
                       ),
-                    ),
 
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 18),
 
-                    dateSelector(
-                      sheetContext,
-                      text: end == null
-                          ? 'Belum dicatat'
-                          : formatPeriodDate(end!),
-                      onTap: pickEnd,
-                    ),
+                      Text(
+                        'Tanggal Selesai (Opsional)',
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
 
-                    if (end != null)
-                      Align(
-                        alignment: Alignment.centerRight,
+                      const SizedBox(height: 8),
+
+                      dateSelector(
+                        sheetContext,
+                        text: end == null
+                            ? 'Belum dicatat'
+                            : formatPeriodDate(end!),
+                        onTap: saving ? null : pickEnd,
+                      ),
+
+                      if (end != null)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: saving ? null : () {
+                              updateSheet(() {
+                                end = null;
+                              });
+                            },
+                            child: const Text(
+                              'Kosongkan Tanggal Selesai',
+                            ),
+                          ),
+                        ),
+
+                      const SizedBox(height: 20),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: FilledButton.icon(
+                          onPressed: saving ? null : save,
+                          icon: saving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.save_outlined),
+                          label: Text(
+                            saving
+                                ? 'Menyimpan...'
+                                : 'Simpan Menstruasi',
+                          ),
+                          style: FilledButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
                         child: TextButton(
-                          onPressed: () {
-                            updateSheet(() {
-                              end = null;
-                            });
-                          },
-                          child: const Text(
-                            'Kosongkan Tanggal Selesai',
-                          ),
+                          onPressed: saving
+                              ? null
+                              : () => Navigator.pop(sheetContext),
+                          child: const Text('Batal'),
                         ),
                       ),
-
-                    const SizedBox(height: 20),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: FilledButton.icon(
-                        onPressed: saving ? null : save,
-                        icon: const Icon(
-                          Icons.save_outlined,
-                        ),
-                        label: Text(
-                          saving
-                              ? 'Menyimpan...'
-                              : 'Simpan Menstruasi',
-                        ),
-                        style: FilledButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
@@ -400,7 +488,7 @@ class _CalendarPageState extends State<CalendarPage> {
 
   Widget dateSelector(BuildContext context, {
     required String text,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
   }) {
     return Material(
       color: Theme.of(context).scaffoldBackgroundColor,
@@ -447,6 +535,11 @@ class _CalendarPageState extends State<CalendarPage> {
   // ====================================================
 
   Future<void> deletePeriod(PeriodEntry period) async {
+    if (loading || deleting || loadError != null) return;
+    if (!_sameSession) {
+      showMessage('Silakan masuk kembali ke akun.');
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -473,16 +566,27 @@ class _CalendarPageState extends State<CalendarPage> {
       },
     );
 
-    if (confirmed != true || period.id == null) {
+    if (!mounted || confirmed != true || period.id == null || deleting) {
+      return;
+    }
+    if (!_sameSession) {
+      showMessage('Sesi pengguna berubah. Silakan masuk kembali.');
       return;
     }
 
+    setState(() => deleting = true);
     try {
       await repository.deletePeriod(period.id!);
-      await loadPeriods();
-      showMessage('Catatan menstruasi dihapus.');
+      final refreshed = await loadPeriods();
+      showMessage(refreshed
+          ? 'Catatan menstruasi dihapus.'
+          : 'Catatan dihapus, tetapi riwayat gagal dimuat ulang.');
     } catch (error) {
-      showMessage('Gagal menghapus catatan: $error');
+      showMessage(error is StateError
+          ? error.message.toString()
+          : 'Gagal menghapus catatan. Periksa koneksi internet atau izin akses.');
+    } finally {
+      if (mounted) setState(() => deleting = false);
     }
   }
 
@@ -737,7 +841,7 @@ class _CalendarPageState extends State<CalendarPage> {
 
           IconButton(
             tooltip: 'Edit',
-            onPressed: () => openEditor(editing: period),
+            onPressed: deleting ? null : () => openEditor(editing: period),
             icon: Icon(
               Icons.edit_outlined,
               color: Theme.of(context).colorScheme.primary,
@@ -746,7 +850,7 @@ class _CalendarPageState extends State<CalendarPage> {
 
           IconButton(
             tooltip: 'Hapus',
-            onPressed: () => deletePeriod(period),
+            onPressed: deleting ? null : () => deletePeriod(period),
             icon: Icon(
               Icons.delete_outline,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -777,15 +881,28 @@ class _CalendarPageState extends State<CalendarPage> {
             fontWeight: FontWeight.bold,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Muat ulang riwayat',
+            onPressed: loading || deleting
+                ? null
+                : () async {
+                    await loadPeriods();
+                  },
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
 
-      body: loading
+      body: loading || deleting
           ? Center(
               child: CircularProgressIndicator(
                 color: Theme.of(context).colorScheme.primary,
               ),
             )
-          : SingleChildScrollView(
+          : loadError != null
+              ? _buildLoadError()
+              : SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 20, 16, 20, 35,
               ),
@@ -824,7 +941,7 @@ class _CalendarPageState extends State<CalendarPage> {
                     width: double.infinity,
                     height: 49,
                     child: FilledButton.icon(
-                      onPressed: () => openEditor(),
+                      onPressed: deleting ? null : () => openEditor(),
                       style: FilledButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius:
@@ -898,10 +1015,10 @@ class _CalendarPageState extends State<CalendarPage> {
                   const SizedBox(height: 13),
 
                   Text(
-                    'Data disimpan secara lokal di '
-                    'perangkat ini. Menghapus aplikasi '
-                    'atau data aplikasi dapat '
-                    'menghapus riwayat.',
+                    'Riwayat menstruasi disimpan di Cloud Firestore '
+                    'sesuai akun LunaCare. Gunakan akun yang sama '
+                    'untuk mengakses kembali riwayat. '
+                    'Koneksi internet diperlukan untuk memuat dan menyimpan data.',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11,

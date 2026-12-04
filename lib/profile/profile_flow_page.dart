@@ -1,11 +1,10 @@
-
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'models/registration_data.dart';
 import 'models/user_profile.dart';
 import 'services/auth_service.dart';
 import 'services/profile_service.dart';
-
 import 'welcome_page.dart';
 import 'sign_up_page.dart';
 import 'sign_in_page.dart';
@@ -17,244 +16,277 @@ import 'profile_dashboard_page.dart';
 import 'edit_profile_page.dart';
 import 'account_settings_page.dart';
 
+typedef ProfileHomeBuilder = Widget Function(
+  UserProfile profile,
+  VoidCallback onLogout,
+  Future<void> Function(UserProfile) onProfileUpdated,
+);
+
 class ProfileFlowPage extends StatefulWidget {
   final ValueChanged<UserProfile>? onCompleted;
+  final ProfileHomeBuilder? homeBuilder;
 
-  const ProfileFlowPage({
-    super.key,
-    this.onCompleted,
-  });
+  const ProfileFlowPage({super.key, this.onCompleted, this.homeBuilder});
 
   @override
   State<ProfileFlowPage> createState() => _ProfileFlowPageState();
 }
 
 class _ProfileFlowPageState extends State<ProfileFlowPage> {
-  final AuthService _authService = AuthService();
+  final AuthService _authService = AuthService.instance;
   final ProfileService _profileService = ProfileService();
-  final RegistrationData _registrationData = RegistrationData();
-
-  String _currentPage = 'welcome';
-
+  RegistrationData _registrationData = RegistrationData();
+  String _currentPage = 'loading';
   UserProfile? _profile;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _restoreSession();
+    });
+  }
 
   void _showMessage(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
   }
 
-  // Mengarahkan pengguna setelah berhasil login atau registrasi.
+  void _setPage(String page) {
+    if (mounted) setState(() => _currentPage = page);
+  }
+
+  String _errorMessage(Object error) {
+    if (error is FirebaseAuthException) {
+      return _authService.getErrorMessage(error);
+    }
+    return 'Data belum berhasil diproses. Periksa koneksi dan coba lagi.';
+  }
+
+  Future<void> _runBusy(Future<void> Function() operation) async {
+    if (!mounted || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await operation();
+    } catch (error) {
+      _showMessage(_errorMessage(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restoreSession() => _runBusy(() async {
+    try {
+      final user = await _authService.authStateChanges.first;
+      if (!mounted) return;
+      if (user == null) {
+        _setPage('welcome');
+      } else {
+        await _loadSignedInProfile();
+      }
+    } catch (error) {
+      _setPage('retry');
+      rethrow;
+    }
+  });
+
+  Future<void> _loadSignedInProfile() async {
+    final user = _authService.currentUser;
+    if (user == null) {
+      _setPage('welcome');
+      return;
+    }
+    try {
+      final profile = await _profileService.loadProfile();
+      if (!mounted) return;
+      if (profile != null) {
+        _goToHome(profile);
+      } else {
+        // Akun Auth sudah ada, tetapi onboarding belum selesai.
+        _registrationData = RegistrationData()..email = user.email ?? '';
+        _setPage('personal');
+      }
+    } catch (error) {
+      _setPage('retry');
+      rethrow;
+    }
+  }
+
   void _goToHome(UserProfile profile) {
-    if (widget.onCompleted != null) {
-      widget.onCompleted!(profile);
-    } else {
-      setState(() {
-        _profile = profile;
-        _currentPage = 'dashboard';
-      });
-    }
-  }
-
-  // Membuka halaman Sign Up.
-  void _openSignUp() {
+    if (!mounted) return;
     setState(() {
-      _currentPage = 'signup';
-    });
-  }
-
-  // Membuka halaman Sign In.
-  void _openSignIn() {
-    setState(() {
-      _currentPage = 'signin';
-    });
-  }
-
-  // Menyimpan akun hasil registrasi.
-  void _handleSignUp(Map<String, String> data) {
-    final success = _authService.register(
-      email: data['email'] ?? '',
-      password: data['password'] ?? '',
-    );
-
-    if (!success) {
-      _showMessage('Registrasi gagal. Periksa kembali data akun.');
-      return;
-    }
-
-    _registrationData.email = data['email'] ?? '';
-
-    setState(() {
-      _currentPage = 'personal';
-    });
-  }
-
-  // Memeriksa login.
-  void _handleLogin(Map<String, String> data) {
-    final success = _authService.login(
-      email: data['email'] ?? '',
-      password: data['password'] ?? '',
-    );
-
-    if (!success) {
-      _showMessage(
-        'Login gagal. Akun belum terdaftar atau data tidak sesuai.',
-      );
-      return;
-    }
-
-    if (_profileService.hasProfile) {
-      final profile = _profileService.currentProfile!;
       _profile = profile;
-      _goToHome(profile);
-    } else {
-      _showMessage(
-        'Data profil belum tersedia. Silakan lengkapi registrasi.',
-      );
-    }
-  }
-
-  // Menyimpan informasi pribadi.
-  void _savePersonalInfo(Map<String, String> data) {
-    _registrationData.addData(data);
-
-    setState(() {
-      _currentPage = 'relationship';
-    });
-  }
-
-  // Menyimpan informasi hubungan.
-  void _saveRelationship(Map<String, String> data) {
-    _registrationData.addData(data);
-
-    setState(() {
-      _currentPage = 'sexual';
-    });
-  }
-
-  // Menyimpan informasi kesehatan seksual.
-  void _saveSexualHealth(Map<String, String> data) {
-    _registrationData.addData(data);
-
-    setState(() {
-      _currentPage = 'menstrual';
-    });
-  }
-
-  // Menyelesaikan registrasi dan langsung masuk ke halaman utama.
-  void _finishRegistration(Map<String, String> data) {
-    _registrationData.addData(data);
-
-    final profile = _registrationData.toUserProfile();
-
-    _profileService.saveProfile(profile);
-    _profile = profile;
-
-    _goToHome(profile);
-  }
-
-  // Membuka halaman edit profil.
-  void _openEditProfile() {
-    if (_profile == null) return;
-
-    setState(() {
-      _currentPage = 'edit';
-    });
-  }
-
-  // Menyimpan perubahan profil.
-  void _saveEditedProfile(UserProfile updatedProfile) {
-    _profileService.updateProfile(updatedProfile);
-
-    setState(() {
-      _profile = updatedProfile;
       _currentPage = 'dashboard';
     });
+    if (widget.homeBuilder == null) widget.onCompleted?.call(profile);
   }
 
-  // Membuka pengaturan akun.
-  void _openSettings() {
-    setState(() {
-      _currentPage = 'settings';
-    });
-  }
-
-  // Logout.
-  void _logout() {
-    _authService.logout();
+  Future<void> _handleSignUp(Map<String, String> data) => _runBusy(() async {
+    final credential = await _authService.register(
+      email: data['email'] ?? '',
+      password: data['password'] ?? '',
+    );
+    if (!mounted) return;
+    final user = credential.user;
+    if (user == null) throw StateError('Akun tidak tersedia.');
+    _registrationData = RegistrationData()..email = user.email ?? '';
     _profileService.clearProfile();
+    _setPage('personal');
+  });
 
+  Future<void> _handleLogin(Map<String, String> data) => _runBusy(() async {
+    await _authService.login(
+      email: data['email'] ?? '',
+      password: data['password'] ?? '',
+    );
+    if (mounted) await _loadSignedInProfile();
+  });
+
+  void _savePersonalInfo(Map<String, String> data) {
+    if (_busy) return;
+    _registrationData.addData(data);
+    _setPage('relationship');
+  }
+
+  void _saveRelationship(Map<String, String> data) {
+    if (_busy) return;
+    _registrationData.addData(data);
+    _setPage('sexual');
+  }
+
+  void _saveSexualHealth(Map<String, String> data) {
+    if (_busy) return;
+    _registrationData.addData(data);
+    _setPage('menstrual');
+  }
+
+  Future<void> _finishRegistration(Map<String, String> data) =>
+      _runBusy(() async {
+    _registrationData.addData(data);
+    final profile = _registrationData.toUserProfile();
+    await _profileService.saveProfile(profile);
+    if (mounted) _goToHome(_profileService.currentProfile ?? profile);
+  });
+
+  Future<void> _saveEditedProfile(UserProfile profile) async {
+    await _profileService.updateProfile(profile);
+    if (mounted) {
+      setState(() => _profile = _profileService.currentProfile ?? profile);
+    }
+  }
+
+  Future<void> _logout() => _runBusy(() async {
+    await _authService.logout();
+    _profileService.clearProfile();
+    _registrationData = RegistrationData();
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() {
       _profile = null;
       _currentPage = 'welcome';
     });
+  });
+
+  Widget _standaloneDashboard() => ProfileDashboardPage(
+    profile: _profile!,
+    onEditProfile: () {
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => EditProfilePage(
+          profile: _profile!, onSave: _saveEditedProfile,
+        ),
+      ));
+    },
+    onSettings: () {
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AccountSettingsPage(
+          email: _profile!.email, onLogout: _logout,
+        ),
+      ));
+    },
+  );
+
+  Widget _buildPage(String page) {
+    switch (page) {
+      case 'loading':
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      case 'retry':
+        return Scaffold(body: SafeArea(child: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Profil belum berhasil dimuat.', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: _restoreSession, child: const Text('Coba lagi')),
+            TextButton(onPressed: _logout, child: const Text('Keluar akun')),
+          ]),
+        ))));
+      case 'onboardingStart':
+        return Scaffold(body: SafeArea(child: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Lengkapi profil untuk melanjutkan.', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: () => _setPage('personal'), child: const Text('Lanjutkan onboarding')),
+            TextButton(onPressed: _logout, child: const Text('Keluar akun')),
+          ]),
+        ))));
+      case 'signup':
+        return SignUpPage(onContinue: _handleSignUp, onSignIn: () => _setPage('signin'));
+      case 'signin':
+        return SignInPage(onLogin: _handleLogin, onSignUp: () => _setPage('signup'));
+      case 'personal':
+        return PersonalInfoPage(onContinue: _savePersonalInfo);
+      case 'relationship':
+        return RelationshipPage(onContinue: _saveRelationship);
+      case 'sexual':
+        return SexualHealthPage(onContinue: _saveSexualHealth);
+      case 'menstrual':
+        return MenstrualInfoPage(onContinue: _finishRegistration);
+      case 'dashboard':
+        return widget.homeBuilder?.call(_profile!, _logout, _saveEditedProfile) ??
+            _standaloneDashboard();
+      default:
+        return WelcomePage(onSignUp: () => _setPage('signup'), onSignIn: () => _setPage('signin'));
+    }
+  }
+
+  Widget _buildFlow() {
+    const onboarding = ['onboardingStart', 'personal', 'relationship', 'sexual', 'menstrual'];
+    final index = onboarding.indexOf(_currentPage);
+    final isGuest = ['welcome', 'signup', 'signin'].contains(_currentPage);
+    if (index < 0 && !isGuest) return _buildPage(_currentPage);
+
+    // Halaman onboarding lama menggunakan Navigator.pop untuk tombol kembali.
+    // Navigator lokal menyediakan riwayat halaman tanpa menutup aplikasi.
+    final names = isGuest
+        ? ['welcome', if (_currentPage != 'welcome') _currentPage]
+        : onboarding.take(index + 1).toList();
+    return Navigator(
+      key: ValueKey(isGuest ? 'guest-flow' : 'onboarding-flow'),
+      pages: [
+        for (final name in names)
+          MaterialPage<void>(
+            key: ValueKey(name), name: name, child: _buildPage(name),
+          ),
+      ],
+      onDidRemovePage: (page) {
+        // Penghapusan karena perpindahan state tidak perlu mengubah state lagi.
+        if (!mounted || _currentPage != page.name || names.length < 2) return;
+        _setPage(names[names.length - 2]);
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    switch (_currentPage) {
-      case 'welcome':
-        return WelcomePage(
-          onSignUp: _openSignUp,
-          onSignIn: _openSignIn,
-        );
-
-      case 'signup':
-        return SignUpPage(
-          onContinue: _handleSignUp,
-          onSignIn: _openSignIn,
-        );
-
-      case 'signin':
-        return SignInPage(
-          onLogin: _handleLogin,
-          onSignUp: _openSignUp,
-        );
-
-      case 'personal':
-        return PersonalInfoPage(
-          onContinue: _savePersonalInfo,
-        );
-
-      case 'relationship':
-        return RelationshipPage(
-          onContinue: _saveRelationship,
-        );
-
-      case 'sexual':
-        return SexualHealthPage(
-          onContinue: _saveSexualHealth,
-        );
-
-      case 'menstrual':
-        return MenstrualInfoPage(
-          onContinue: _finishRegistration,
-        );
-
-      case 'dashboard':
-        return ProfileDashboardPage(
-          profile: _profile!,
-          onEditProfile: _openEditProfile,
-          onSettings: _openSettings,
-        );
-
-      case 'edit':
-        return EditProfilePage(
-          profile: _profile!,
-          onSave: _saveEditedProfile,
-        );
-
-      case 'settings':
-        return AccountSettingsPage(
-          email: _profile?.email ?? '',
-          onLogout: _logout,
-        );
-
-      default:
-        return WelcomePage(
-          onSignUp: _openSignUp,
-          onSignIn: _openSignIn,
-        );
-    }
+    return Stack(fit: StackFit.expand, children: [
+      _buildFlow(),
+      if (_busy && _currentPage != 'loading') ...[
+        const ModalBarrier(dismissible: false, color: Colors.black26),
+        const Center(child: CircularProgressIndicator()),
+      ],
+    ]);
   }
 }

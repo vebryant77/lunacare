@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'services/period_repository.dart' show dateKey;
 
 // ======================================================
 // MODEL DATA MOOD
@@ -17,60 +21,86 @@ class MoodRecord {
 }
 
 // ======================================================
-// PENYIMPANAN SEMENTARA MOOD
+// PENYIMPANAN MOOD FIRESTORE (TANPA CACHE GLOBAL)
+// users/{uid}/moods/{YYYY-MM-DD}
 // ======================================================
 
-class MoodJournal extends ChangeNotifier {
-  final List<MoodRecord> _records = [];
+class MoodJournal {
+  String? get currentUserId => FirebaseAuth.instance.currentUser?.uid;
 
-  List<MoodRecord> get records {
-    final result = List<MoodRecord>.from(_records);
-
-    result.sort(
-      (a, b) => b.date.compareTo(a.date),
-    );
-
-    return result;
-  }
-
-  bool sameDate(DateTime a, DateTime b) {
-    return a.year == b.year &&
-        a.month == b.month &&
-        a.day == b.day;
-  }
-
-  MoodRecord? findByDate(DateTime date) {
-    for (final record in _records) {
-      if (sameDate(record.date, date)) {
-        return record;
-      }
+  String requireSession(String? uid) {
+    if (uid == null || currentUserId != uid) {
+      throw StateError('Silakan masuk kembali ke akun LunaCare.');
     }
-
-    return null;
+    return uid;
   }
 
-  // Satu tanggal memiliki satu catatan mood.
-  // Jika disimpan lagi, catatan sebelumnya diperbarui.
-
-  void save(MoodRecord record) {
-    _records.removeWhere(
-      (item) => sameDate(item.date, record.date),
-    );
-
-    _records.add(record);
-    notifyListeners();
+  CollectionReference<Map<String, dynamic>> _collection(String uid) {
+    return FirebaseFirestore.instance.collection('users').doc(uid)
+        .collection('moods');
   }
 
-  void delete(DateTime date) {
-    _records.removeWhere(
-      (item) => sameDate(item.date, date),
+  MoodRecord _decode(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data()!;
+    final date = DateTime.parse(data['date'] as String);
+    return MoodRecord(
+      date: DateUtils.dateOnly(date),
+      mood: data['mood'] as String,
+      note: data['note'] as String? ?? '',
     );
+  }
 
-    notifyListeners();
+  Future<List<MoodRecord>> getRecords(String? uid) async {
+    final owner = requireSession(uid);
+    final snapshot = await _collection(owner)
+        .orderBy('date', descending: true)
+        .get(const GetOptions(source: Source.server));
+    requireSession(owner);
+    return snapshot.docs.map(_decode).toList();
+  }
+
+  Future<MoodRecord?> findByDate(DateTime date, {required String? uid}) async {
+    final owner = requireSession(uid);
+    final doc = await _collection(owner).doc(dateKey(date))
+        .get(const GetOptions(source: Source.server));
+    requireSession(owner);
+    return doc.exists ? _decode(doc) : null;
+  }
+
+  // Satu dokumen per tanggal; simpan ulang memperbarui catatan.
+  Future<void> save(MoodRecord record, {required String? uid}) async {
+    final owner = requireSession(uid);
+    final day = dateKey(record.date);
+    if (!moodOptions.any((option) => option.name == record.mood)) {
+      throw StateError('Pilihan mood tidak valid.');
+    }
+    final ref = _collection(owner).doc(day);
+    await FirebaseFirestore.instance.runTransaction<void>((transaction) async {
+      requireSession(owner);
+      final old = await transaction.get(ref);
+      requireSession(owner);
+      transaction.set(ref, {
+        'date': day,
+        'mood': record.mood,
+        'note': record.note.trim(),
+        'createdAt': old.data()?['createdAt'] ?? FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+    requireSession(owner);
+  }
+
+  Future<void> delete(DateTime date, {required String? uid}) async {
+    final owner = requireSession(uid);
+    await FirebaseFirestore.instance.runTransaction<void>((transaction) async {
+      requireSession(owner);
+      transaction.delete(_collection(owner).doc(dateKey(date)));
+    });
+    requireSession(owner);
   }
 }
 
-// Digunakan juga oleh statistics_page.dart.
+// Service bersama, tanpa menyimpan catatan akun dalam memori global.
 final MoodJournal moodJournal = MoodJournal();
 
 // ======================================================
@@ -281,6 +311,12 @@ class _MoodPageState extends State<MoodPage> {
       TextEditingController();
 
   bool hasSaved = false;
+  bool loading = true;
+  bool saving = false;
+  bool loadFailed = false;
+  late final String? _uid;
+  late DateTime _formDate;
+
 
   // ====================================================
   // TANGGAL OTOMATIS DARI HP
@@ -293,6 +329,8 @@ class _MoodPageState extends State<MoodPage> {
   @override
   void initState() {
     super.initState();
+    _uid = moodJournal.currentUserId;
+    _formDate = today;
     loadSavedMood();
   }
 
@@ -306,75 +344,74 @@ class _MoodPageState extends State<MoodPage> {
   // MEMUAT MOOD HARI INI
   // ====================================================
 
-  void loadSavedMood() {
-    final existing = moodJournal.findByDate(today);
-
-    selectedMood = existing?.mood;
-    noteController.text = existing?.note ?? '';
-    hasSaved = existing != null;
+  Future<void> loadSavedMood() async {
+    if (saving || !mounted) return;
+    setState(() {
+      loading = true;
+      loadFailed = false;
+      hasSaved = false;
+    });
+    try {
+      final day = today;
+      final existing = await moodJournal.findByDate(day, uid: _uid);
+      if (!mounted) return;
+      setState(() {
+        _formDate = day;
+        selectedMood = moodRecommendations.containsKey(existing?.mood)
+            ? existing?.mood : null;
+        noteController.text = existing?.note ?? '';
+        hasSaved = existing != null && selectedMood != null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        selectedMood = null;
+        noteController.clear();
+        loadFailed = true;
+      });
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
-  // ====================================================
-  // SIMPAN MOOD DENGAN TANGGAL OTOMATIS
-  // ====================================================
+  void _message(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
 
-  void saveMood() {
+  Future<void> saveMood() async {
+    if (saving || loading || loadFailed) return;
     if (selectedMood == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Pilih suasana hati terlebih dahulu.',
-          ),
-        ),
-      );
+      _message('Pilih suasana hati terlebih dahulu.');
       return;
     }
-
+    // Jangan memindahkan catatan kemarin ke hari baru tanpa konfirmasi.
+    if (!DateUtils.isSameDay(_formDate, today)) {
+      _message('Tanggal sudah berganti. Silakan muat kembali catatan hari ini.');
+      await loadSavedMood();
+      return;
+    }
     FocusScope.of(context).unfocus();
-
-    // Tanggal diambil saat tombol Simpan ditekan.
-    final currentDate = DateUtils.dateOnly(
-      DateTime.now(),
-    );
-
-    moodJournal.save(
-      MoodRecord(
-        date: currentDate,
-        mood: selectedMood!,
-        note: noteController.text.trim(),
-      ),
-    );
-
-    setState(() {
-      hasSaved = true;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Mood berhasil dicatat pada '
-          '${formatMoodDate(currentDate)}.',
-        ),
-      ),
-    );
+    final record = MoodRecord(date: _formDate, mood: selectedMood!,
+        note: noteController.text.trim());
+    setState(() { saving = true; hasSaved = false; });
+    try {
+      await moodJournal.save(record, uid: _uid);
+      if (!mounted) return;
+      setState(() => hasSaved = true);
+      _message('Mood berhasil dicatat pada ${formatMoodDate(record.date)}.');
+    } catch (_) {
+      _message('Gagal menyimpan mood. Periksa koneksi dan sesi login, lalu coba lagi.');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
   }
 
-  // ====================================================
-  // BATALKAN PERUBAHAN
-  // ====================================================
-
-  void resetForm() {
-    setState(() {
-      loadSavedMood();
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Form dikembalikan ke catatan terakhir.',
-        ),
-      ),
-    );
+  Future<void> resetForm() async {
+    await loadSavedMood();
+    if (mounted && !loadFailed) {
+      _message('Form dikembalikan ke catatan terakhir.');
+    }
   }
 
   // ====================================================
@@ -469,8 +506,8 @@ class _MoodPageState extends State<MoodPage> {
       return const SizedBox.shrink();
     }
 
-    final recommendation =
-        moodRecommendations[selectedMood]!;
+    final recommendation = moodRecommendations[selectedMood];
+    if (recommendation == null) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -629,7 +666,23 @@ class _MoodPageState extends State<MoodPage> {
         ),
       ),
 
-      body: SingleChildScrollView(
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : loadFailed || _uid == null || moodJournal.currentUserId != _uid
+              ? Center(child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(_uid == null || moodJournal.currentUserId != _uid
+                        ? 'Masuk ke akun untuk mencatat mood.'
+                        : 'Gagal memuat mood. Periksa koneksi internet.',
+                        textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    if (_uid != null && moodJournal.currentUserId == _uid)
+                      FilledButton(onPressed: loadSavedMood,
+                          child: const Text('Coba lagi')),
+                  ]),
+                ))
+              : SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           20,
           14,
@@ -695,7 +748,7 @@ class _MoodPageState extends State<MoodPage> {
                       selectedMood == mood.name;
 
                   return InkWell(
-                    onTap: () {
+                    onTap: saving ? null : () {
                       setState(() {
                         selectedMood = mood.name;
                         hasSaved = false;
@@ -764,6 +817,7 @@ class _MoodPageState extends State<MoodPage> {
                   'yang kamu rasakan hari ini.',
               child: TextField(
                 controller: noteController,
+                enabled: !saving,
                 style: TextStyle(color: _scheme.onSurface),
                 maxLines: 3,
                 onChanged: (_) {
@@ -809,12 +863,12 @@ class _MoodPageState extends State<MoodPage> {
               width: double.infinity,
               height: 50,
               child: FilledButton.icon(
-                onPressed: saveMood,
+                onPressed: saving ? null : saveMood,
                 icon: const Icon(
                   Icons.save_outlined,
                 ),
-                label: const Text(
-                  'Simpan Mood',
+                label: Text(
+                  saving ? 'Menyimpan...' : 'Simpan Mood',
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: _scheme.primary,
@@ -831,7 +885,7 @@ class _MoodPageState extends State<MoodPage> {
 
             Center(
               child: TextButton(
-                onPressed: resetForm,
+                onPressed: saving ? null : resetForm,
                 child: Text(
                   'Batalkan Perubahan',
                   style: TextStyle(
@@ -870,7 +924,7 @@ class _MoodPageState extends State<MoodPage> {
                       child: Text(
                         'Mood $selectedMood berhasil '
                         'dicatat pada '
-                        '${formatMoodDate(today)}.',
+                        '${formatMoodDate(_formDate)}.',
                         style: TextStyle(
                           color: _scheme.onSurface,
                           fontSize: 12,
