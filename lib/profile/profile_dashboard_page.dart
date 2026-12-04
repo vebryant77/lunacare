@@ -148,7 +148,7 @@ class ProfileDashboardPage extends StatelessWidget {
                   _infoRow(
                     context,
                     'Tanggal Lahir',
-                    profile.birthDate,
+                    _formatDate(profile.birthDate),
                   ),
 
                   _infoRow(
@@ -201,7 +201,7 @@ class ProfileDashboardPage extends StatelessWidget {
                   _infoRow(
                     context,
                     'Menstruasi Terakhir',
-                    profile.lastPeriodDate,
+                    _formatDate(profile.lastPeriodDate),
                   ),
 
                   _infoRow(
@@ -267,6 +267,35 @@ class ProfileDashboardPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // Format tanggal untuk tampilan saja, tanpa mengubah data Firebase.
+  String _formatDate(String value) {
+    final text = value.trim();
+    if (text.isEmpty || text == '-') return '-';
+
+    // Ambil tanggal kalender tanpa menggeser zona waktu.
+    final match = RegExp(r'^\d{4}-\d{2}-\d{2}(?=$|[Tt ])').firstMatch(text);
+    if (match == null) return text;
+    final date = DateTime.tryParse(match.group(0)!);
+    if (date == null) return text;
+
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
   // ======================================================

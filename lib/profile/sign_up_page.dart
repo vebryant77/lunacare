@@ -154,20 +154,18 @@ class _SignUpPageState extends State<SignUpPage> {
 
                     const SizedBox(height: 25),
 
-                    // LOGO
+                    // LOGO LUNACARE
                     Center(
-                      child: Container(
-                        width: 92,
-                        height: 92,
-                        decoration: BoxDecoration(
-                          color: _scheme.primaryContainer,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: _scheme.outlineVariant),
-                        ),
-                        child: Icon(
+                      child: Image.asset(
+                        'assets/images/logo/lunacare_logo.webp',
+                        width: 160,
+                        height: 160,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'LunaCare',
+                        errorBuilder: (context, error, stackTrace) => Icon(
                           Icons.nightlight_round,
-                          color: _scheme.onPrimaryContainer,
                           size: 55,
+                          color: _scheme.primary,
                         ),
                       ),
                     ),

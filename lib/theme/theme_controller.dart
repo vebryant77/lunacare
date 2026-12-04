@@ -13,9 +13,7 @@ class ThemeController extends ChangeNotifier {
 
   ThemeMode get themeMode => _themeMode;
 
-  // ==========================================
-  // LOAD SAVED THEME
-  // ==========================================
+  
 
   Future<void> loadTheme() async {
     final prefs = await SharedPreferences.getInstance();

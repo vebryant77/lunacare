@@ -75,7 +75,6 @@ class WelcomePage extends StatelessWidget {
   Widget _buildHeroSection(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       width: double.infinity,
@@ -176,54 +175,12 @@ class WelcomePage extends StatelessWidget {
                 // LOGO LUNACARE
                 // ========================================
 
-                Container(
-                  width: 105,
-                  height: 105,
-
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-
-                    borderRadius: BorderRadius.circular(35),
-
-                    border: Border.all(
-                      color: scheme.outlineVariant,
-                    ),
-
-                    boxShadow: [
-                      BoxShadow(
-                        color: scheme.primary.withValues(
-                          alpha: isDark ? 0.08 : 0.15,
-                        ),
-                        blurRadius: 25,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-
-                  child: Icon(
-                    Icons.nightlight_round,
-                    size: 58,
-                    color: scheme.primary,
-                  ),
-                ),
-
-                const SizedBox(height: 25),
-
-                // ========================================
-                // NAMA APLIKASI
-                // ========================================
-
-                Text(
-                  'LunaCare',
-
-                  textAlign: TextAlign.center,
-
-                  style: TextStyle(
-                    fontSize: 39,
-                    fontWeight: FontWeight.bold,
-                    color: scheme.onSurface,
-                    letterSpacing: 1,
-                  ),
+                Image.asset(
+                  'assets/images/logo/lunacare_logo.webp',
+                  width: 200,
+                  height: 200,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'LunaCare',
                 ),
 
                 const SizedBox(height: 12),

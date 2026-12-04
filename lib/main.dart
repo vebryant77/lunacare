@@ -19,6 +19,7 @@ import 'profile/edit_profile_page.dart';
 import 'profile/account_settings_page.dart';
 import 'partner/partner_page.dart';
 import 'late_periode_page.dart';
+import 'notification_page.dart';
 
 // ======================================================
 // MAIN — GLOBAL THEME
@@ -27,7 +28,6 @@ import 'late_periode_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Inisialisasi Firebase sesuai platform yang digunakan.
   final firebaseApp = await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -410,6 +410,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Future<void> openNotifications() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const NotificationPage()),
+    );
+    if (mounted) await loadMenstrualHistory();
+  }
+
   void openProfile() {
     if (_profile == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -468,7 +475,10 @@ class _HomePageState extends State<HomePage> {
         bottom: false,
         child: Column(
           children: [
-            HomeHeader(onProfileTap: openProfile),
+            HomeHeader(
+              onProfileTap: openProfile,
+              onNotificationTap: openNotifications,
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 30),
@@ -528,8 +538,13 @@ class _HomePageState extends State<HomePage> {
 
 class HomeHeader extends StatelessWidget {
   final VoidCallback onProfileTap;
+  final VoidCallback onNotificationTap;
 
-  const HomeHeader({super.key, required this.onProfileTap});
+  const HomeHeader({
+    super.key,
+    required this.onProfileTap,
+    required this.onNotificationTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -546,24 +561,42 @@ class HomeHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.nightlight_round,
-            color: Theme.of(context).colorScheme.primary,
-            size: 23,
-          ),
-          const SizedBox(width: 7),
-          Text(
-            'LunaCare',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.primary,
-              fontSize: 21,
-              fontWeight: FontWeight.bold,
+          // Tampilkan simbol dari bagian atas logo lengkap.
+          // ClipRect mencegah tulisan di gambar tampil dua kali.
+          ClipRect(
+            child: Align(
+              alignment: const Alignment(0, -0.45),
+              widthFactor: 0.60,
+              heightFactor: 0.56,
+              child: Image.asset(
+                'assets/images/logo/lunacare_logo.webp',
+                width: 60,
+                height: 60,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
             ),
           ),
-          const Spacer(),
-          Icon(
-            Icons.notifications_none_outlined,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              'LunaCare',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Notifikasi',
+            onPressed: onNotificationTap,
+            icon: Icon(
+              Icons.notifications_none_outlined,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           PopupMenuButton<ThemeMode>(
             tooltip: 'Tampilan aplikasi',

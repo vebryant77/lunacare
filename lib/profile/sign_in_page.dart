@@ -60,46 +60,27 @@ class _SignInPageState extends State<SignInPage> {
     return Center(
       child: Column(
         children: [
-          Container(
-            width: 92,
-            height: 92,
-
-            decoration: BoxDecoration(
-              color: _scheme.primaryContainer,
-              shape: BoxShape.circle,
-
-              border: Border.all(
-                color: _scheme.outlineVariant,
-              ),
-            ),
-
-            child: Icon(
-              Icons.nightlight_round,
-              size: 55,
-              color: _scheme.onPrimaryContainer,
-            ),
+          Image.asset(
+            'assets/images/logo/lunacare_logo.webp',
+            width: 160,
+            height: 160,
+            fit: BoxFit.contain,
+            semanticLabel: 'Logo LunaCare',
+            errorBuilder: (context, error, stackTrace) {
+              return Text(
+                'LunaCare',
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: _scheme.primary,
+                ),
+              );
+            },
           ),
-
-          const SizedBox(height: 14),
-
-          Text(
-            'LunaCare',
-
-            style: TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-              color: _scheme.primary,
-              letterSpacing: 0.5,
-            ),
-          ),
-
           const SizedBox(height: 6),
-
           Text(
             'Pelacak Menstruasi dan Kesehatan',
-
             textAlign: TextAlign.center,
-
             style: TextStyle(
               color: _scheme.onSurfaceVariant,
               fontSize: 13,

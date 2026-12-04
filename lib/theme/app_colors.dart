@@ -6,7 +6,6 @@ class AppColors {
 
   // ==========================================
   // LIGHT MODE - SOFT PINK
-  // ==========================================
 
   static const Color primary = Color(0xFFCD7898);
   static const Color primaryDark = Color(0xFFAD4F75);
@@ -23,7 +22,7 @@ class AppColors {
 
   // ==========================================
   // DARK MODE - MIDNIGHT PINK
-  // ==========================================
+
 
   static const Color darkPrimary = Color(0xFFE6A1BB);
   static const Color darkPrimaryContainer = Color(0xFF69354F);
@@ -39,7 +38,7 @@ class AppColors {
 
   // ==========================================
   // STATUS COLORS
-  // ==========================================
+ 
 
   static const Color success = Color(0xFF427650);
   static const Color warning = Color(0xFFA16B32);
